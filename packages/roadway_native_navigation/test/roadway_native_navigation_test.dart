@@ -55,6 +55,9 @@ class FakeNativeViews {
   final List<NavigationBarConfig> created = <NavigationBarConfig>[];
   final List<HostCall> calls = <HostCall>[];
   final List<String> _channels = <String>[];
+
+  /// Height the fake native bars report. Zero keeps the default estimate.
+  double preferredHeight = 0;
   int? _lastId;
 
   NavigationBarConfig get lastConfig => created.last;
@@ -89,6 +92,15 @@ class FakeNativeViews {
   }
 
   void _mockHostApi(int id) {
+    final String heightChannel =
+        '$_pigeonPrefix.NavigationBarHostApi.getPreferredHeight.$id';
+    _channels.add(heightChannel);
+    messenger.setMockMessageHandler(
+      heightChannel,
+      (ByteData? message) async =>
+          codec.encodeMessage(<Object?>[preferredHeight]),
+    );
+
     for (final String method in <String>['setConfig', 'setSelectedIndex']) {
       final String channel = '$_pigeonPrefix.NavigationBarHostApi.$method.$id';
       _channels.add(channel);
@@ -180,6 +192,7 @@ void main() {
 
   setUp(() {
     NativeNavigationCapabilities.debugReset();
+    NativeNavigationBar.debugResetMeasuredHeights();
     views = FakeNativeViews()..install();
   });
 
@@ -462,6 +475,23 @@ void main() {
       expect(barHeight(tester), 49);
       expect(views.lastConfig.selectedIndex, 0);
       expect(views.lastConfig.items, hasLength(2));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('resizes to the height the native bar reports', (
+      WidgetTester tester,
+    ) async {
+      views.preferredHeight = 62;
+
+      await tester.pumpWidget(bar());
+      expect(barHeight(tester), 49, reason: 'estimate before measuring');
+      await tester.pumpAndSettle();
+
+      expect(barHeight(tester), 62);
+      expect(views.calls, isEmpty);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(bar());
+      expect(barHeight(tester), 62, reason: 'later bars reuse the height');
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('renders the customBuilder when useNativeOnIOS is false', (

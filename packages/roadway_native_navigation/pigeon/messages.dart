@@ -96,6 +96,10 @@ abstract class NavigationBarHostApi {
   void setConfig(NavigationBarConfig config);
 
   void setSelectedIndex(int index);
+
+  /// Height in logical pixels the native bar needs to lay out its content,
+  /// for example the taller floating Liquid Glass tab bar on iOS 26.
+  double getPreferredHeight();
 }
 
 /// Events from one native navigation bar to Dart, scoped by view id like

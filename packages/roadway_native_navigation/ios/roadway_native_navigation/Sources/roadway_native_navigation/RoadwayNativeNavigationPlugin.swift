@@ -131,6 +131,10 @@ private final class WeakNavigationBarHostApi: NavigationBarHostApi {
   func setSelectedIndex(index: Int64) throws {
     try target?.setSelectedIndex(index: index)
   }
+
+  func getPreferredHeight() throws -> Double {
+    try target?.getPreferredHeight() ?? 0
+  }
 }
 
 private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformView, UITabBarDelegate,
@@ -228,6 +232,18 @@ private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformVi
     if tabBar.selectedItem?.tag != Int(index) {
       tabBar.selectedItem = tabBar.items?[Int(index)]
     }
+  }
+
+  /// Height the tab bar needs: 49 points for the classic bar, more for the
+  /// floating Liquid Glass bar of iOS 26 or larger Dynamic Type sizes.
+  func getPreferredHeight() throws -> Double {
+    let width = containerView.bounds.width > 0
+      ? containerView.bounds.width
+      : containerView.window?.bounds.width ?? UIScreen.main.bounds.width
+    let fitting = tabBar.sizeThatFits(
+      CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)
+    )
+    return Double(ceil(fitting.height))
   }
 
   private func makeActionButton(_ action: NavigationActionData) throws -> UIButton {

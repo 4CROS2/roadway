@@ -530,6 +530,11 @@ interface NavigationBarHostApi {
   /** Replaces the items, selection and action. */
   fun setConfig(config: NavigationBarConfig)
   fun setSelectedIndex(index: Long)
+  /**
+   * Height in logical pixels the native bar needs to lay out its content,
+   * for example the taller floating Liquid Glass tab bar on iOS 26.
+   */
+  fun getPreferredHeight(): Double
 
   companion object {
     /** The codec used by NavigationBarHostApi. */
@@ -567,6 +572,21 @@ interface NavigationBarHostApi {
             val wrapped: List<Any?> = try {
               api.setSelectedIndex(indexArg)
               listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.roadway_native_navigation.NavigationBarHostApi.getPreferredHeight$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.getPreferredHeight())
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }

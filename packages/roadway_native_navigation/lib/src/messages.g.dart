@@ -491,6 +491,26 @@ class NavigationBarHostApi {
     )
     ;
   }
+
+  /// Height in logical pixels the native bar needs to lay out its content,
+  /// for example the taller floating Liquid Glass tab bar on iOS 26.
+  Future<double> getPreferredHeight() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.roadway_native_navigation.NavigationBarHostApi.getPreferredHeight$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as double;
+  }
 }
 
 /// Events from one native navigation bar to Dart, scoped by view id like

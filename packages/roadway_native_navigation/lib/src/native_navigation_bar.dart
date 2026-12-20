@@ -190,12 +190,28 @@ class NativeNavigationBar extends StatefulWidget {
   /// when supported (Android 16+), falling back to [customBuilder] otherwise.
   final bool requireMaterial3Expressive;
 
+  /// Clears the heights measured from native bars.
+  @visibleForTesting
+  static void debugResetMeasuredHeights() =>
+      _NativeNavigationBarState._measuredHeights.clear();
+
   @override
   State<NativeNavigationBar> createState() => _NativeNavigationBarState();
 }
 
+/// Platform and design a native bar was created with.
+typedef _NativeDesign = ({TargetPlatform platform, bool expressive});
+
 class _NativeNavigationBarState extends State<NativeNavigationBar>
     implements NavigationBarFlutterApi {
+  /// Heights reported by native bars, shared so later bars start at the
+  /// right size instead of the default estimate.
+  static final Map<_NativeDesign, double> _measuredHeights =
+      <_NativeDesign, double>{};
+
+  /// Design of the native view being built, used to cache its height.
+  _NativeDesign? _design;
+
   /// Id of the native view the Pigeon APIs are scoped to, once created.
   int? _viewId;
   NavigationBarHostApi? _hostApi;
@@ -294,8 +310,26 @@ class _NativeNavigationBarState extends State<NativeNavigationBar>
     _detachView();
     final String suffix = '$viewId';
     NavigationBarFlutterApi.setUp(this, messageChannelSuffix: suffix);
-    _hostApi = NavigationBarHostApi(messageChannelSuffix: suffix);
+    final NavigationBarHostApi hostApi = NavigationBarHostApi(
+      messageChannelSuffix: suffix,
+    );
+    _hostApi = hostApi;
     _viewId = viewId;
+    _measureHeight(hostApi, viewId);
+  }
+
+  /// Asks the native bar for the height its content needs, such as the taller
+  /// floating Liquid Glass bar, and resizes to it.
+  void _measureHeight(NavigationBarHostApi hostApi, int viewId) {
+    final _NativeDesign? design = _design;
+    if (design == null) return;
+    _send(
+      hostApi.getPreferredHeight().then((double height) {
+        if (!mounted || _viewId != viewId || height <= 0) return;
+        if (_measuredHeights[design] == height) return;
+        setState(() => _measuredHeights[design] = height);
+      }),
+    );
   }
 
   void _detachView() {
@@ -352,7 +386,7 @@ class _NativeNavigationBarState extends State<NativeNavigationBar>
           ) {
             final NativeNavigationCapabilities? capabilities = snapshot.data;
             if (capabilities == null) {
-              return SizedBox(height: _nativeHeight(platform, !isIOS));
+              return SizedBox(height: _heightFor(platform, !isIOS));
             }
 
             final bool supported = isIOS
@@ -375,7 +409,9 @@ class _NativeNavigationBarState extends State<NativeNavigationBar>
   }
 
   Widget _buildNative(TargetPlatform platform, {required bool expressive}) {
-    final double height = _nativeHeight(platform, expressive);
+    final _NativeDesign design = (platform: platform, expressive: expressive);
+    _design = design;
+    final double height = _heightFor(platform, expressive);
     final Future<NavigationBarConfig> config = _config ??= _loadConfig();
     return FutureBuilder<NavigationBarConfig>(
       // A new future must not reuse the previous snapshot's stale items.
@@ -415,6 +451,12 @@ class _NativeNavigationBarState extends State<NativeNavigationBar>
     );
   }
 
+  static double _heightFor(TargetPlatform platform, bool expressive) {
+    return _measuredHeights[(platform: platform, expressive: expressive)] ??
+        _nativeHeight(platform, expressive);
+  }
+
+  /// Estimated height until the native bar reports its own.
   static double _nativeHeight(TargetPlatform platform, bool expressive) {
     if (platform == TargetPlatform.iOS) return 49;
     return expressive ? 64 : 80;

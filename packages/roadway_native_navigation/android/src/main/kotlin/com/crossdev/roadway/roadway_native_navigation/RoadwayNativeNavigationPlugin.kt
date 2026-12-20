@@ -159,6 +159,19 @@ private class NativeNavigationBarPlatformView(
         }
     }
 
+    /** Height of the bar content in dp, without the padding applied for window insets. */
+    override fun getPreferredHeight(): Double {
+        val width = containerView.width.takeIf { it > 0 }
+            ?: context.resources.displayMetrics.widthPixels
+        navigationView.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val contentHeight = navigationView.measuredHeight -
+            navigationView.paddingTop - navigationView.paddingBottom
+        return (contentHeight / context.resources.displayMetrics.density).toDouble()
+    }
+
     private fun setAction(action: NavigationActionData?) {
         actionButton?.let(containerView::removeView)
         actionButton = null
