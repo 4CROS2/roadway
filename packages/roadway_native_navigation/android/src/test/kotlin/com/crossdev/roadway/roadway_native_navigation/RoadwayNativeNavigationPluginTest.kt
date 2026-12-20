@@ -1,9 +1,7 @@
 package com.crossdev.roadway.roadway_native_navigation
 
-import io.flutter.plugin.common.MethodCall
-import io.flutter.plugin.common.MethodChannel
-import org.mockito.Mockito
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -19,25 +17,11 @@ internal class RoadwayNativeNavigationPluginTest {
     }
 
     @Test
-    fun onMethodCall_getCapabilities_neverReportsLiquidGlass() {
-        val plugin = RoadwayNativeNavigationPlugin()
-        val result: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
-
-        plugin.onMethodCall(MethodCall("getCapabilities", null), result)
-
+    fun getCapabilities_neverReportsLiquidGlass() {
         // Unit tests run against android.jar stubs, where SDK_INT is 0.
-        Mockito.verify(result).success(
-            mapOf("liquidGlass" to false, "material3Expressive" to false),
+        assertEquals(
+            NavigationCapabilities(liquidGlass = false, material3Expressive = false),
+            RoadwayNativeNavigationPlugin().getCapabilities(),
         )
-    }
-
-    @Test
-    fun onMethodCall_unknownMethod_isNotImplemented() {
-        val plugin = RoadwayNativeNavigationPlugin()
-        val result: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
-
-        plugin.onMethodCall(MethodCall("unknown", null), result)
-
-        Mockito.verify(result).notImplemented()
     }
 }

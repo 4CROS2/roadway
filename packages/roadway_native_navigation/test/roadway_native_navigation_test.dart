@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roadway_native_navigation/roadway_native_navigation.dart';
+import 'package:roadway_native_navigation/src/messages.g.dart';
+import 'package:roadway_native_navigation/src/native_navigation_bar.dart'
+    show navigationActionData, navigationItemData;
 
 const NativeNavigationItem home = NativeNavigationItem(
   label: 'Home',
@@ -15,7 +18,10 @@ const NativeNavigationItem search = NativeNavigationItem(
   icon: NativeNavigationIcon.search,
 );
 const Key customBarKey = Key('custom-bar');
-const MethodChannel pluginChannel = MethodChannel('roadway_native_navigation');
+const String _pigeonPrefix = 'dev.flutter.pigeon.roadway_native_navigation';
+const String capabilitiesChannel =
+    '$_pigeonPrefix.NavigationCapabilitiesHostApi.getCapabilities';
+const MessageCodec<Object?> codec = NavigationBarHostApi.pigeonChannelCodec;
 
 TestDefaultBinaryMessenger get messenger =>
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -40,22 +46,18 @@ Widget customBar(
   );
 }
 
-/// Fakes the platform views system channel and records calls sent to every
-/// created native navigation view.
+/// A call the widget sent to a native view through [NavigationBarHostApi].
+typedef HostCall = ({String method, Object? argument});
+
+/// Fakes the platform views system channel and the per-view Pigeon host API,
+/// recording calls sent to every created native navigation view.
 class FakeNativeViews {
-  final List<Map<Object?, Object?>> created = <Map<Object?, Object?>>[];
-  final List<MethodCall> calls = <MethodCall>[];
-  final List<MethodChannel> _channels = <MethodChannel>[];
+  final List<NavigationBarConfig> created = <NavigationBarConfig>[];
+  final List<HostCall> calls = <HostCall>[];
+  final List<String> _channels = <String>[];
+  int? _lastId;
 
-  Map<Object?, Object?> get lastParams {
-    final Map<Object?, Object?> args = created.last;
-    final Object? params = args['params'];
-    return const StandardMessageCodec().decodeMessage(
-      ByteData.sublistView(params! as Uint8List),
-    ) as Map<Object?, Object?>;
-  }
-
-  MethodChannel get lastChannel => _channels.last;
+  NavigationBarConfig get lastConfig => created.last;
 
   void install() {
     messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
@@ -66,15 +68,15 @@ class FakeNativeViews {
           : null;
       switch (call.method) {
         case 'create':
-          created.add(args!);
-          final MethodChannel channel = MethodChannel(
-            'roadway_native_navigation/navigation_bar/${args['id']}',
+          final int id = args!['id']! as int;
+          created.add(
+            codec.decodeMessage(
+                  ByteData.sublistView(args['params']! as Uint8List),
+                )!
+                as NavigationBarConfig,
           );
-          _channels.add(channel);
-          messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-            calls.add(call);
-            return null;
-          });
+          _mockHostApi(id);
+          _lastId = id;
           return args['width'] == null ? null : 0;
         case 'resize':
           return <String, Object?>{
@@ -86,31 +88,66 @@ class FakeNativeViews {
     });
   }
 
-  void uninstall() {
-    messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
-    for (final MethodChannel channel in _channels) {
-      messenger.setMockMethodCallHandler(channel, null);
+  void _mockHostApi(int id) {
+    for (final String method in <String>['setConfig', 'setSelectedIndex']) {
+      final String channel = '$_pigeonPrefix.NavigationBarHostApi.$method.$id';
+      _channels.add(channel);
+      messenger.setMockMessageHandler(channel, (ByteData? message) async {
+        final List<Object?> args =
+            codec.decodeMessage(message)! as List<Object?>;
+        calls.add((method: method, argument: args.single));
+        return codec.encodeMessage(<Object?>[null]);
+      });
     }
   }
 
-  /// Simulates the native view invoking [method] on Flutter.
-  Future<Object?> sendFromNative(String method, Object? arguments) async {
-    const StandardMethodCodec codec = StandardMethodCodec();
+  void uninstall() {
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
+    for (final String channel in _channels) {
+      messenger.setMockMessageHandler(channel, null);
+    }
+  }
+
+  /// Simulates the last native view calling [NavigationBarFlutterApi.method]
+  /// with [arguments].
+  Future<void> sendFromNative(String method, [List<Object?>? arguments]) async {
     ByteData? reply;
     await messenger.handlePlatformMessage(
-      lastChannel.name,
-      codec.encodeMethodCall(MethodCall(method, arguments)),
+      '$_pigeonPrefix.NavigationBarFlutterApi.$method.$_lastId',
+      codec.encodeMessage(arguments),
       (ByteData? data) => reply = data,
     );
     if (reply == null) throw MissingPluginException(method);
-    return codec.decodeEnvelope(reply!);
+    final List<Object?> result = codec.decodeMessage(reply)! as List<Object?>;
+    if (result.length > 1) {
+      throw PlatformException(
+        code: result[0]! as String,
+        message: result[1] as String?,
+      );
+    }
   }
 }
 
-void mockCapabilities(Map<String, bool>? values) {
-  messenger.setMockMethodCallHandler(
-    pluginChannel,
-    (MethodCall call) async => values,
+/// Answers [NavigationCapabilitiesHostApi.getCapabilities] with [reply]: a
+/// [NavigationCapabilities], an error list or null.
+void mockCapabilities(Object? Function() reply) {
+  messenger.setMockMessageHandler(
+    capabilitiesChannel,
+    (ByteData? message) async => codec.encodeMessage(reply()),
+  );
+}
+
+void mockCapabilityValues({
+  bool liquidGlass = false,
+  bool material3Expressive = false,
+}) {
+  mockCapabilities(
+    () => <Object?>[
+      NavigationCapabilities(
+        liquidGlass: liquidGlass,
+        material3Expressive: material3Expressive,
+      ),
+    ],
   );
 }
 
@@ -148,7 +185,7 @@ void main() {
 
   tearDown(() {
     views.uninstall();
-    messenger.setMockMethodCallHandler(pluginChannel, null);
+    messenger.setMockMessageHandler(capabilitiesChannel, null);
   });
 
   group('asserts', () {
@@ -268,11 +305,20 @@ void main() {
       expect(home.hashCode, home.hashCode);
     });
 
-    test('serializes a built-in icon by name', () async {
-      expect(await home.toCreationParams(), <String, Object>{
-        'label': 'Home',
-        'icon': 'home',
-      });
+    test('serializes a built-in icon', () async {
+      expect(
+        await navigationItemData(home),
+        NavigationItemData(label: 'Home', icon: NavigationIconData.home),
+      );
+    });
+
+    test('serializes every built-in icon', () async {
+      for (final NativeNavigationIcon icon in NativeNavigationIcon.values) {
+        final NavigationItemData data = await navigationItemData(
+          NativeNavigationItem(label: icon.name, icon: icon),
+        );
+        expect(data.icon?.name, icon.name);
+      }
     });
 
     test('serializes supplied image bytes', () async {
@@ -281,11 +327,11 @@ void main() {
         iconBytes: Uint8List.fromList(<int>[137, 80, 78, 71]),
       );
 
-      final Map<String, Object> params = await item.toCreationParams();
+      final NavigationItemData data = await navigationItemData(item);
 
-      expect(params['label'], 'Home');
-      expect(params['iconBytes'], isA<Uint8List>());
-      expect(params.containsKey('icon'), isFalse);
+      expect(data.label, 'Home');
+      expect(data.iconBytes, <int>[137, 80, 78, 71]);
+      expect(data.icon, isNull);
     });
 
     test('resizes asset icons to fit 25 logical pixels', () async {
@@ -301,10 +347,8 @@ void main() {
         iconAsset: 'assets/icons/custom.png',
       );
 
-      final Map<String, Object> params = await item.toCreationParams();
-      final ui.Codec codec = await ui.instantiateImageCodec(
-        params['iconBytes']! as Uint8List,
-      );
+      final NavigationItemData data = await navigationItemData(item);
+      final ui.Codec codec = await ui.instantiateImageCodec(data.iconBytes!);
       final ui.FrameInfo frame = await codec.getNextFrame();
 
       expect(frame.image.width, 25);
@@ -317,12 +361,11 @@ void main() {
   group('NativeNavigationCapabilities', () {
     test('reads capabilities from the platform and caches them', () async {
       int calls = 0;
-      messenger.setMockMethodCallHandler(pluginChannel, (
-        MethodCall call,
-      ) async {
+      mockCapabilities(() {
         calls++;
-        expect(call.method, 'getCapabilities');
-        return <String, bool>{'liquidGlass': true, 'material3Expressive': true};
+        return <Object?>[
+          NavigationCapabilities(liquidGlass: true, material3Expressive: true),
+        ];
       });
 
       final NativeNavigationCapabilities first =
@@ -334,8 +377,8 @@ void main() {
       expect(calls, 1);
     });
 
-    test('reports nothing when the platform returns no values', () async {
-      mockCapabilities(null);
+    test('reports nothing when the platform returns no value', () async {
+      mockCapabilities(() => <Object?>[null]);
 
       final NativeNavigationCapabilities capabilities =
           await NativeNavigationCapabilities.current();
@@ -345,9 +388,7 @@ void main() {
     });
 
     test('reports nothing when the platform fails', () async {
-      messenger.setMockMethodCallHandler(pluginChannel, (MethodCall call) {
-        throw PlatformException(code: 'boom');
-      });
+      mockCapabilities(() => <Object?>['boom', 'failed', null]);
 
       final NativeNavigationCapabilities capabilities =
           await NativeNavigationCapabilities.current();
@@ -419,8 +460,8 @@ void main() {
       expect(find.byType(UiKitView), findsOneWidget);
       expect(find.byKey(customBarKey), findsNothing);
       expect(barHeight(tester), 49);
-      expect(views.lastParams['selectedIndex'], 0);
-      expect(views.lastParams['items'], hasLength(2));
+      expect(views.lastConfig.selectedIndex, 0);
+      expect(views.lastConfig.items, hasLength(2));
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('renders the customBuilder when useNativeOnIOS is false', (
@@ -437,7 +478,7 @@ void main() {
     testWidgets('renders the native UITabBar when Liquid Glass is available', (
       WidgetTester tester,
     ) async {
-      mockCapabilities(<String, bool>{'liquidGlass': true});
+      mockCapabilityValues(liquidGlass: true);
 
       await tester.pumpWidget(
         bar(customBuilder: customBar, requireLiquidGlass: true),
@@ -452,7 +493,7 @@ void main() {
     testWidgets('falls back to the customBuilder without Liquid Glass', (
       WidgetTester tester,
     ) async {
-      mockCapabilities(<String, bool>{'liquidGlass': false});
+      mockCapabilityValues();
 
       await tester.pumpWidget(
         bar(customBuilder: customBar, requireLiquidGlass: true),
@@ -483,7 +524,7 @@ void main() {
 
         expect(find.byType(AndroidView), findsOneWidget);
         expect(barHeight(tester), 80);
-        expect(views.lastParams['material3Expressive'], isFalse);
+        expect(views.lastConfig.material3Expressive, isFalse);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.android),
     );
@@ -502,7 +543,7 @@ void main() {
     testWidgets('renders a Material 3 Expressive native bar when supported', (
       WidgetTester tester,
     ) async {
-      mockCapabilities(<String, bool>{'material3Expressive': true});
+      mockCapabilityValues(material3Expressive: true);
 
       await tester.pumpWidget(
         bar(customBuilder: customBar, requireMaterial3Expressive: true),
@@ -512,13 +553,13 @@ void main() {
 
       expect(find.byType(AndroidView), findsOneWidget);
       expect(barHeight(tester), 64);
-      expect(views.lastParams['material3Expressive'], isTrue);
+      expect(views.lastConfig.material3Expressive, isTrue);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets(
       'falls back to the customBuilder without Material 3 Expressive',
       (WidgetTester tester) async {
-        mockCapabilities(<String, bool>{'material3Expressive': false});
+        mockCapabilityValues();
 
         await tester.pumpWidget(
           bar(customBuilder: customBar, requireMaterial3Expressive: true),
@@ -568,7 +609,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(views.created, hasLength(2));
-        expect(views.lastParams['selectedIndex'], 1);
+        expect(views.lastConfig.selectedIndex, 1);
         expect(views.calls, isEmpty);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.android),
@@ -625,11 +666,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(views.calls, hasLength(1));
-      expect(views.calls.single.method, 'setItems');
-      final Map<Object?, Object?> args =
-          views.calls.single.arguments as Map<Object?, Object?>;
-      expect(args['selectedIndex'], 1);
-      expect(args['items'], hasLength(2));
+      expect(views.calls.single.method, 'setConfig');
+      final NavigationBarConfig config =
+          views.calls.single.argument! as NavigationBarConfig;
+      expect(config.selectedIndex, 1);
+      expect(config.items, hasLength(2));
     }, variant: ios);
 
     testWidgets('detects items added to the same list instance', (
@@ -643,7 +684,7 @@ void main() {
       await tester.pumpWidget(buildBar(items, 0));
       await tester.pumpAndSettle();
 
-      expect(views.calls.map((MethodCall c) => c.method), <String>['setItems']);
+      expect(views.calls.map((HostCall c) => c.method), <String>['setConfig']);
     }, variant: ios);
 
     testWidgets('only updates the selection when items are unchanged', (
@@ -661,7 +702,7 @@ void main() {
 
       expect(views.calls, hasLength(1));
       expect(views.calls.single.method, 'setSelectedIndex');
-      expect(views.calls.single.arguments, 1);
+      expect(views.calls.single.argument, 1);
     }, variant: ios);
 
     testWidgets('creates the view with items changed before it existed', (
@@ -674,7 +715,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(views.created, hasLength(1));
-      expect(views.lastParams['items'], hasLength(2));
+      expect(views.lastConfig.items, hasLength(2));
       expect(views.calls, isEmpty);
     }, variant: ios);
   });
@@ -704,7 +745,7 @@ void main() {
     ) async {
       final List<int> selections = await pumpNative(tester);
 
-      await views.sendFromNative('onItemSelected', 1);
+      await views.sendFromNative('onItemSelected', <Object?>[1]);
 
       expect(selections, <int>[1]);
     }, variant: android);
@@ -715,7 +756,7 @@ void main() {
       final List<int> selections = await pumpNative(tester);
 
       expect(
-        views.sendFromNative('onItemSelected', 5),
+        views.sendFromNative('onItemSelected', <Object?>[5]),
         throwsA(
           isA<PlatformException>().having(
             (PlatformException e) => e.code,
@@ -727,13 +768,18 @@ void main() {
       expect(selections, isEmpty);
     }, variant: android);
 
-    testWidgets('rejects unknown native methods', (WidgetTester tester) async {
-      await pumpNative(tester);
+    testWidgets('stops receiving native events once disposed', (
+      WidgetTester tester,
+    ) async {
+      final List<int> selections = await pumpNative(tester);
+
+      await tester.pumpWidget(const SizedBox());
 
       expect(
-        views.sendFromNative('unknown', null),
+        views.sendFromNative('onItemSelected', <Object?>[1]),
         throwsA(isA<MissingPluginException>()),
       );
+      expect(selections, isEmpty);
     }, variant: android);
 
     testWidgets('forwards native action presses to onActionPressed', (
@@ -756,7 +802,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await views.sendFromNative('onActionPressed', null);
+      await views.sendFromNative('onActionPressed');
 
       expect(presses, 1);
     }, variant: android);
@@ -831,11 +877,15 @@ void main() {
       await tester.pumpWidget(buildBar(action: add));
       await tester.pumpAndSettle();
 
-      expect(views.lastParams['action'], <Object?, Object?>{
-        'label': 'Add',
-        'icon': 'add',
-        'backgroundColor': 0xFF2CA3F3,
-      });
+      expect(
+        views.lastConfig.action,
+        NavigationActionData(
+          label: 'Add',
+          icon: NavigationIconData.add,
+          backgroundColor: 0xFF2CA3F3,
+        ),
+      );
+      expect(views.lastConfig.action, await navigationActionData(add));
     }, variant: ios);
 
     testWidgets('omits the action when none is provided', (
@@ -844,7 +894,7 @@ void main() {
       await tester.pumpWidget(buildBar());
       await tester.pumpAndSettle();
 
-      expect(views.lastParams.containsKey('action'), isFalse);
+      expect(views.lastConfig.action, isNull);
     }, variant: ios);
 
     testWidgets('updates the native view when the action changes', (
@@ -856,10 +906,10 @@ void main() {
       await tester.pumpWidget(buildBar(action: add));
       await tester.pumpAndSettle();
 
-      expect(views.calls.map((MethodCall c) => c.method), <String>['setItems']);
-      final Map<Object?, Object?> args =
-          views.calls.single.arguments as Map<Object?, Object?>;
-      expect(args['action'], isNotNull);
+      expect(views.calls.map((HostCall c) => c.method), <String>['setConfig']);
+      final NavigationBarConfig config =
+          views.calls.single.argument! as NavigationBarConfig;
+      expect(config.action?.label, 'Add');
     }, variant: ios);
   });
 }

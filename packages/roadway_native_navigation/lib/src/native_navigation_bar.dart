@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -5,10 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'messages.g.dart';
 import 'native_navigation_capabilities.dart';
 
 const String _viewType = 'roadway_native_navigation/navigation_bar';
-const String _channelPrefix = 'roadway_native_navigation/navigation_bar/';
 const int _customIconSize = 25;
 
 enum NativeNavigationIcon {
@@ -66,19 +67,6 @@ class NativeNavigationItem {
     iconBytes == null ? null : Object.hashAll(iconBytes!),
   );
 
-  Future<Map<String, Object>> toCreationParams() async {
-    final Map<String, Object> params = <String, Object>{'label': label};
-    final Uint8List? imageBytes = iconBytes ?? await _loadIconAsset();
-
-    if (imageBytes != null) {
-      params['iconBytes'] = imageBytes;
-    } else {
-      params['icon'] = icon!.name;
-    }
-
-    return params;
-  }
-
   Future<Uint8List?> _loadIconAsset() async {
     final String? asset = iconAsset;
     if (asset == null) return null;
@@ -115,14 +103,6 @@ class NativeNavigationAction extends NativeNavigationItem {
 
   @override
   int get hashCode => Object.hash(super.hashCode, backgroundColor);
-
-  @override
-  Future<Map<String, Object>> toCreationParams() async {
-    final Map<String, Object> params = await super.toCreationParams();
-    final Color? color = backgroundColor;
-    if (color != null) params['backgroundColor'] = color.toARGB32();
-    return params;
-  }
 }
 
 class NativeNavigationBar extends StatefulWidget {
@@ -214,11 +194,14 @@ class NativeNavigationBar extends StatefulWidget {
   State<NativeNavigationBar> createState() => _NativeNavigationBarState();
 }
 
-class _NativeNavigationBarState extends State<NativeNavigationBar> {
-  MethodChannel? _channel;
+class _NativeNavigationBarState extends State<NativeNavigationBar>
+    implements NavigationBarFlutterApi {
+  /// Id of the native view the Pigeon APIs are scoped to, once created.
+  int? _viewId;
+  NavigationBarHostApi? _hostApi;
 
   /// Loaded lazily, only when the native view is about to be created.
-  Future<Map<String, Object>>? _creationParams;
+  Future<NavigationBarConfig>? _config;
 
   /// Snapshot of the items last sent to the native view. Kept as a copy so
   /// in-place mutations of [NativeNavigationBar.items] are also detected.
@@ -243,13 +226,12 @@ class _NativeNavigationBarState extends State<NativeNavigationBar> {
         oldWidget.useNativeOnAndroid != widget.useNativeOnAndroid ||
         oldWidget.requireMaterial3Expressive !=
             widget.requireMaterial3Expressive) {
-      // The presentation may change: a new platform view reads fresh params.
-      _channel?.setMethodCallHandler(null);
-      _channel = null;
+      // The presentation may change: a new platform view reads a fresh config.
+      _detachView();
       _items = List<NativeNavigationItem>.of(widget.items);
       _itemsGeneration++;
       _itemsUpdatePending = false;
-      _creationParams = null;
+      _config = null;
       return;
     }
     if (!listEquals(_items, widget.items) ||
@@ -259,59 +241,86 @@ class _NativeNavigationBarState extends State<NativeNavigationBar> {
     } else if (oldWidget.selectedIndex != widget.selectedIndex &&
         !_itemsUpdatePending) {
       // A pending item update already carries the latest selected index.
-      _channel?.invokeMethod<void>('setSelectedIndex', widget.selectedIndex);
+      final NavigationBarHostApi? hostApi = _hostApi;
+      if (hostApi != null) {
+        _send(hostApi.setSelectedIndex(widget.selectedIndex));
+      }
     }
   }
 
   void _updateItems() {
     final int generation = ++_itemsGeneration;
-    final MethodChannel? channel = _channel;
-    if (channel == null) {
+    final NavigationBarHostApi? hostApi = _hostApi;
+    if (hostApi == null) {
       // The platform view does not exist yet: create it with the new items.
-      _creationParams = null;
+      _config = null;
       return;
     }
 
     _itemsUpdatePending = true;
-    _loadCreationParams().then((Map<String, Object> value) {
+    _loadConfig().then((NavigationBarConfig config) {
       if (!mounted || generation != _itemsGeneration) return;
       _itemsUpdatePending = false;
-      channel.invokeMethod<void>('setItems', value);
+      _send(hostApi.setConfig(config));
     });
+  }
+
+  /// Reports native failures without breaking the widget, like an unawaited
+  /// call that the platform rejected.
+  void _send(Future<void> call) {
+    unawaited(
+      call.catchError((Object error, StackTrace stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'roadway_native_navigation',
+            context: ErrorDescription(
+              'while updating the native navigation bar',
+            ),
+          ),
+        );
+      }),
+    );
   }
 
   @override
   void dispose() {
-    _channel?.setMethodCallHandler(null);
+    _detachView();
     super.dispose();
   }
 
   void _onPlatformViewCreated(int viewId) {
-    final MethodChannel channel = MethodChannel('$_channelPrefix$viewId');
-    channel.setMethodCallHandler(_handleMethodCall);
-    _channel = channel;
+    _detachView();
+    final String suffix = '$viewId';
+    NavigationBarFlutterApi.setUp(this, messageChannelSuffix: suffix);
+    _hostApi = NavigationBarHostApi(messageChannelSuffix: suffix);
+    _viewId = viewId;
   }
 
-  Future<void> _handleMethodCall(MethodCall call) async {
-    if (call.method == 'onActionPressed') {
-      widget.onActionPressed?.call();
-      return;
+  void _detachView() {
+    final int? viewId = _viewId;
+    if (viewId != null) {
+      NavigationBarFlutterApi.setUp(null, messageChannelSuffix: '$viewId');
     }
-    if (call.method != 'onItemSelected') {
-      throw MissingPluginException('Unsupported method: ${call.method}');
-    }
+    _viewId = null;
+    _hostApi = null;
+  }
 
-    final Object? arguments = call.arguments;
-    if (arguments is! int ||
-        arguments < 0 ||
-        arguments >= widget.items.length) {
+  @override
+  void onActionPressed() {
+    widget.onActionPressed?.call();
+  }
+
+  @override
+  void onItemSelected(int index) {
+    if (index < 0 || index >= widget.items.length) {
       throw PlatformException(
         code: 'invalid-selection',
         message: 'The native navigation item index is invalid.',
       );
     }
-
-    widget.onItemSelected(arguments);
+    widget.onItemSelected(index);
   }
 
   @override
@@ -367,21 +376,23 @@ class _NativeNavigationBarState extends State<NativeNavigationBar> {
 
   Widget _buildNative(TargetPlatform platform, {required bool expressive}) {
     final double height = _nativeHeight(platform, expressive);
-    final Future<Map<String, Object>> creationParams = _creationParams ??=
-        _loadCreationParams();
-    return FutureBuilder<Map<String, Object>>(
+    final Future<NavigationBarConfig> config = _config ??= _loadConfig();
+    return FutureBuilder<NavigationBarConfig>(
       // A new future must not reuse the previous snapshot's stale items.
-      key: ObjectKey(creationParams),
-      future: creationParams,
+      key: ObjectKey(config),
+      future: config,
       builder:
-          (BuildContext context, AsyncSnapshot<Map<String, Object>> snapshot) {
+          (BuildContext context, AsyncSnapshot<NavigationBarConfig> snapshot) {
             if (snapshot.hasError) return ErrorWidget(snapshot.error!);
-            if (!snapshot.hasData) return SizedBox(height: height);
+            final NavigationBarConfig? loaded = snapshot.data;
+            if (loaded == null) return SizedBox(height: height);
 
-            final Map<String, Object> params = <String, Object>{
-              ...snapshot.data!,
-              'material3Expressive': expressive,
-            };
+            final NavigationBarConfig params = NavigationBarConfig(
+              items: loaded.items,
+              selectedIndex: loaded.selectedIndex,
+              action: loaded.action,
+              material3Expressive: expressive,
+            );
             return SizedBox(
               height: height,
               child: platform == TargetPlatform.android
@@ -389,13 +400,15 @@ class _NativeNavigationBarState extends State<NativeNavigationBar> {
                       viewType: _viewType,
                       onPlatformViewCreated: _onPlatformViewCreated,
                       creationParams: params,
-                      creationParamsCodec: const StandardMessageCodec(),
+                      creationParamsCodec:
+                          NavigationBarHostApi.pigeonChannelCodec,
                     )
                   : UiKitView(
                       viewType: _viewType,
                       onPlatformViewCreated: _onPlatformViewCreated,
                       creationParams: params,
-                      creationParamsCodec: const StandardMessageCodec(),
+                      creationParamsCodec:
+                          NavigationBarHostApi.pigeonChannelCodec,
                     ),
             );
           },
@@ -407,19 +420,53 @@ class _NativeNavigationBarState extends State<NativeNavigationBar> {
     return expressive ? 64 : 80;
   }
 
-  Future<Map<String, Object>> _loadCreationParams() async {
+  /// Builds the native config. Its `material3Expressive` is set when the view
+  /// is created; later updates ignore it.
+  Future<NavigationBarConfig> _loadConfig() async {
     final NativeNavigationAction? action = widget.action;
-    return <String, Object>{
-      if (action != null) 'action': await action.toCreationParams(),
-      'items': await Future.wait(
-        widget.items.map(
-          (NativeNavigationItem item) => item.toCreationParams(),
-        ),
-      ),
-      'selectedIndex': widget.selectedIndex,
-    };
+    return NavigationBarConfig(
+      items: await Future.wait(widget.items.map(navigationItemData)),
+      selectedIndex: widget.selectedIndex,
+      action: action == null ? null : await navigationActionData(action),
+      material3Expressive: false,
+    );
   }
 }
+
+/// Converts [item] to its Pigeon message, loading and resizing asset icons.
+@visibleForTesting
+Future<NavigationItemData> navigationItemData(NativeNavigationItem item) async {
+  final Uint8List? bytes = item.iconBytes ?? await item._loadIconAsset();
+  return NavigationItemData(
+    label: item.label,
+    icon: bytes == null ? _iconData(item.icon!) : null,
+    iconBytes: bytes,
+  );
+}
+
+/// Converts [action] to its Pigeon message, loading and resizing asset icons.
+@visibleForTesting
+Future<NavigationActionData> navigationActionData(
+  NativeNavigationAction action,
+) async {
+  final NavigationItemData item = await navigationItemData(action);
+  return NavigationActionData(
+    label: item.label,
+    icon: item.icon,
+    iconBytes: item.iconBytes,
+    backgroundColor: action.backgroundColor?.toARGB32(),
+  );
+}
+
+NavigationIconData _iconData(NativeNavigationIcon icon) => switch (icon) {
+  NativeNavigationIcon.home => NavigationIconData.home,
+  NativeNavigationIcon.search => NavigationIconData.search,
+  NativeNavigationIcon.favorites => NavigationIconData.favorites,
+  NativeNavigationIcon.profile => NavigationIconData.profile,
+  NativeNavigationIcon.add => NavigationIconData.add,
+  NativeNavigationIcon.chart => NavigationIconData.chart,
+  NativeNavigationIcon.group => NavigationIconData.group,
+};
 
 Future<Uint8List> _resizeIcon(Uint8List bytes) async {
   final ui.ImmutableBuffer buffer = await ui.ImmutableBuffer.fromUint8List(

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-const MethodChannel _channel = MethodChannel('roadway_native_navigation');
+import 'messages.g.dart';
 
 /// Native design capabilities of the current device.
 ///
@@ -36,11 +36,11 @@ class NativeNavigationCapabilities {
 
   static Future<NativeNavigationCapabilities> _load() async {
     try {
-      final Map<String, bool>? values = await _channel
-          .invokeMapMethod<String, bool>('getCapabilities');
+      final NavigationCapabilities values =
+          await NavigationCapabilitiesHostApi().getCapabilities();
       return NativeNavigationCapabilities(
-        supportsLiquidGlass: values?['liquidGlass'] ?? false,
-        supportsMaterial3Expressive: values?['material3Expressive'] ?? false,
+        supportsLiquidGlass: values.liquidGlass,
+        supportsMaterial3Expressive: values.material3Expressive,
       );
     } on PlatformException {
       return const NativeNavigationCapabilities();

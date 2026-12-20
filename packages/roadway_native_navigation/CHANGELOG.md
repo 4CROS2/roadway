@@ -11,6 +11,9 @@
 * Assert invalid flag combinations.
 * Upgrade Material Components for Android to 1.14.0.
 * Fix a native view created with stale items when items changed during its creation.
+* Replace the hand-written method channels with typed Pigeon APIs (`pigeon/messages.dart`), also used to encode the platform view creation params.
+* **Breaking:** remove `NativeNavigationItem.toCreationParams`.
+* Require Flutter 3.50 (Dart 3.14), Android Gradle Plugin 9.3.1 and Kotlin 2.4.20.
 
 ## 0.1.0
 

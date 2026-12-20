@@ -1,28 +1,20 @@
 import Flutter
 import UIKit
 
-public class RoadwayNativeNavigationPlugin: NSObject, FlutterPlugin {
+public class RoadwayNativeNavigationPlugin: NSObject, FlutterPlugin, NavigationCapabilitiesHostApi {
   public static func register(with registrar: FlutterPluginRegistrar) {
     registrar.register(
       NativeNavigationBarFactory(messenger: registrar.messenger()),
       withId: "roadway_native_navigation/navigation_bar"
     )
-    let channel = FlutterMethodChannel(
-      name: "roadway_native_navigation",
-      binaryMessenger: registrar.messenger()
+    NavigationCapabilitiesHostApiSetup.setUp(
+      binaryMessenger: registrar.messenger(),
+      api: RoadwayNativeNavigationPlugin()
     )
-    registrar.addMethodCallDelegate(RoadwayNativeNavigationPlugin(), channel: channel)
   }
 
-  public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard call.method == "getCapabilities" else {
-      result(FlutterMethodNotImplemented)
-      return
-    }
-    result([
-      "liquidGlass": Self.supportsLiquidGlass,
-      "material3Expressive": false,
-    ])
+  func getCapabilities() throws -> NavigationCapabilities {
+    NavigationCapabilities(liquidGlass: Self.supportsLiquidGlass, material3Expressive: false)
   }
 
   /// UIKit applies Liquid Glass on iOS 26+ when the app is built with the iOS 26
@@ -40,6 +32,7 @@ public class RoadwayNativeNavigationPlugin: NSObject, FlutterPlugin {
   }
 }
 
+/// Decodes the creation params with the Pigeon codec, as a `NavigationBarConfig`.
 private final class NativeNavigationBarFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
 
@@ -53,16 +46,19 @@ private final class NativeNavigationBarFactory: NSObject, FlutterPlatformViewFac
     viewIdentifier viewId: Int64,
     arguments args: Any?
   ) -> FlutterPlatformView {
-    NativeNavigationBarPlatformView(
+    guard let config = args as? NavigationBarConfig else {
+      preconditionFailure("Native navigation received invalid creation parameters.")
+    }
+    return NativeNavigationBarPlatformView(
       frame: frame,
       viewId: viewId,
-      arguments: args,
+      config: config,
       messenger: messenger
     )
   }
 
   func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
-    FlutterStandardMessageCodec.sharedInstance()
+    NavigationBarHostApiSetup.codec
   }
 }
 
@@ -119,102 +115,122 @@ private final class NativeNavigationContainerView: UIView {
   }
 }
 
-private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformView, UITabBarDelegate {
+/// Forwards host API calls without retaining the view, so the engine can release
+/// it; the view then unregisters the handlers in `deinit`.
+private final class WeakNavigationBarHostApi: NavigationBarHostApi {
+  weak var target: NativeNavigationBarPlatformView?
+
+  init(_ target: NativeNavigationBarPlatformView) {
+    self.target = target
+  }
+
+  func setConfig(config: NavigationBarConfig) throws {
+    try target?.setConfig(config: config)
+  }
+
+  func setSelectedIndex(index: Int64) throws {
+    try target?.setSelectedIndex(index: index)
+  }
+}
+
+private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformView, UITabBarDelegate,
+  NavigationBarHostApi
+{
+  private static let maxItems = 5
+
   private let tabBar: UITabBar
   private let containerView: NativeNavigationContainerView
-  private let channel: FlutterMethodChannel
+  private let messenger: FlutterBinaryMessenger
+  private let channelSuffix: String
+  private let flutterApi: NavigationBarFlutterApi
   private var itemCount = 0
 
   init(
     frame: CGRect,
     viewId: Int64,
-    arguments: Any?,
+    config: NavigationBarConfig,
     messenger: FlutterBinaryMessenger
   ) {
     tabBar = UITabBar(frame: frame)
     containerView = NativeNavigationContainerView(frame: frame, tabBar: tabBar)
-    channel = FlutterMethodChannel(
-      name: "roadway_native_navigation/navigation_bar/\(viewId)",
-      binaryMessenger: messenger
-    )
+    self.messenger = messenger
+    channelSuffix = String(viewId)
+    flutterApi = NavigationBarFlutterApi(binaryMessenger: messenger, messageChannelSuffix: channelSuffix)
     super.init()
 
     containerView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     tabBar.delegate = self
-    guard setItems(arguments) else {
-      preconditionFailure("Native navigation received invalid creation parameters.")
+    do {
+      try setConfig(config: config)
+    } catch {
+      preconditionFailure("Native navigation received invalid creation parameters: \(error)")
     }
-    channel.setMethodCallHandler { [weak self] call, result in
-      self?.handle(call, result: result)
-    }
-  }
-
-  private func handle(_ call: FlutterMethodCall, result: FlutterResult) {
-    switch call.method {
-    case "setSelectedIndex":
-      guard let index = call.arguments as? Int, isValid(index) else {
-        result(FlutterError(
-          code: "invalid-selection",
-          message: "The native navigation item index is invalid.",
-          details: nil
-        ))
-        return
-      }
-      if tabBar.selectedItem?.tag != index {
-        tabBar.selectedItem = tabBar.items?[index]
-      }
-      result(nil)
-    case "setItems":
-      guard setItems(call.arguments) else {
-        result(FlutterError(
-          code: "invalid-items",
-          message: "The native navigation items are invalid.",
-          details: nil
-        ))
-        return
-      }
-      result(nil)
-    default:
-      result(FlutterMethodNotImplemented)
-    }
-  }
-
-  /// Replaces the tab bar items. Returns `false` when the arguments are invalid.
-  private func setItems(_ arguments: Any?) -> Bool {
-    guard
-      let values = arguments as? [String: Any],
-      let items = values["items"] as? [[String: Any]],
-      !items.isEmpty,
-      items.count <= 5,
-      let selectedIndex = values["selectedIndex"] as? Int,
-      items.indices.contains(selectedIndex)
-    else {
-      return false
-    }
-
-    let tabBarItems = items.enumerated().map { index, item in
-      UITabBarItem(
-        title: item["label"] as? String,
-        image: item.iconImage,
-        tag: index
-      )
-    }
-    tabBar.setItems(tabBarItems, animated: false)
-    tabBar.selectedItem = tabBarItems[selectedIndex]
-    itemCount = items.count
-    containerView.actionButton = (values["action"] as? [String: Any]).map(makeActionButton)
-    return true
+    NavigationBarHostApiSetup.setUp(
+      binaryMessenger: messenger,
+      api: WeakNavigationBarHostApi(self),
+      messageChannelSuffix: channelSuffix
+    )
   }
 
   deinit {
-    channel.setMethodCallHandler(nil)
+    NavigationBarHostApiSetup.setUp(
+      binaryMessenger: messenger,
+      api: nil,
+      messageChannelSuffix: channelSuffix
+    )
   }
 
   func view() -> UIView {
     containerView
   }
 
-  private func makeActionButton(_ action: [String: Any]) -> UIButton {
+  /// Replaces the tab bar items, selection and action.
+  func setConfig(config: NavigationBarConfig) throws {
+    let items = config.items
+    guard !items.isEmpty, items.count <= Self.maxItems else {
+      throw NativeNavigationError(
+        code: "invalid-items",
+        message: "Native navigation requires between one and \(Self.maxItems) items.",
+        details: nil
+      )
+    }
+    guard items.indices.contains(Int(config.selectedIndex)) else {
+      throw NativeNavigationError(
+        code: "invalid-items",
+        message: "The selected native navigation item index is invalid.",
+        details: nil
+      )
+    }
+
+    let tabBarItems = try items.enumerated().map { index, item in
+      UITabBarItem(
+        title: item.label,
+        image: try iconImage(icon: item.icon, bytes: item.iconBytes),
+        tag: index
+      )
+    }
+    let actionButton = try config.action.map(makeActionButton)
+
+    tabBar.setItems(tabBarItems, animated: false)
+    tabBar.selectedItem = tabBarItems[Int(config.selectedIndex)]
+    itemCount = items.count
+    containerView.actionButton = actionButton
+  }
+
+  func setSelectedIndex(index: Int64) throws {
+    guard (0..<Int64(itemCount)).contains(index) else {
+      throw NativeNavigationError(
+        code: "invalid-selection",
+        message: "The native navigation item index is invalid.",
+        details: nil
+      )
+    }
+    if tabBar.selectedItem?.tag != Int(index) {
+      tabBar.selectedItem = tabBar.items?[Int(index)]
+    }
+  }
+
+  private func makeActionButton(_ action: NavigationActionData) throws -> UIButton {
     var configuration = UIButton.Configuration.filled()
     #if compiler(>=6.2)
     if #available(iOS 26.0, *), RoadwayNativeNavigationPlugin.supportsLiquidGlass {
@@ -222,7 +238,7 @@ private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformVi
     }
     #endif
     configuration.cornerStyle = .capsule
-    configuration.image = action.iconImage
+    configuration.image = try iconImage(icon: action.icon, bytes: action.iconBytes)
     configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
       pointSize: 20,
       weight: .semibold
@@ -232,36 +248,62 @@ private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformVi
     let button = UIButton(
       configuration: configuration,
       primaryAction: UIAction { [weak self] _ in
-        self?.channel.invokeMethod("onActionPressed", arguments: nil)
+        self?.notifyFlutter { try await $0.onActionPressed() }
       }
     )
-    if let argb = action["backgroundColor"] as? Int {
+    if let argb = action.backgroundColor {
       let color = UIColor(argb: argb)
       button.tintColor = color
       button.configuration?.baseBackgroundColor = color
     }
-    button.accessibilityLabel = action["label"] as? String
+    button.accessibilityLabel = action.label
     return button
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-    channel.invokeMethod("onItemSelected", arguments: item.tag)
+    let index = Int64(item.tag)
+    notifyFlutter { try await $0.onItemSelected(index: index) }
   }
 
-  private func isValid(_ index: Int) -> Bool {
-    (0..<itemCount).contains(index)
+  private func notifyFlutter(
+    _ call: @escaping @MainActor (NavigationBarFlutterApi) async throws -> Void
+  ) {
+    let flutterApi = flutterApi
+    Task { @MainActor in
+      do {
+        try await call(flutterApi)
+      } catch {
+        NSLog("Flutter rejected a native navigation event: %@", String(describing: error))
+      }
+    }
   }
 }
 
-private enum NativeNavigationIcon: String {
-  case home
-  case search
-  case favorites
-  case profile
-  case add
-  case chart
-  case group
+private func iconImage(icon: NavigationIconData?, bytes: FlutterStandardTypedData?) throws -> UIImage {
+  if let bytes {
+    guard let image = UIImage(data: bytes.data) else {
+      throw NativeNavigationError(
+        code: "invalid-items",
+        message: "The native navigation image bytes are invalid.",
+        details: nil
+      )
+    }
+    return image
+      .scaledToFit(size: CGSize(width: 25, height: 25))
+      .withRenderingMode(.alwaysTemplate)
+  }
 
+  guard let icon, let image = UIImage(systemName: icon.systemName) else {
+    throw NativeNavigationError(
+      code: "invalid-items",
+      message: "A native navigation icon is required.",
+      details: nil
+    )
+  }
+  return image
+}
+
+private extension NavigationIconData {
   var systemName: String {
     switch self {
     case .home: "house"
@@ -275,28 +317,8 @@ private enum NativeNavigationIcon: String {
   }
 }
 
-private extension Dictionary where Key == String, Value == Any {
-  var iconImage: UIImage {
-    if let imageData = (self["iconBytes"] as? FlutterStandardTypedData)?.data,
-      let image = UIImage(data: imageData) {
-      return image
-        .scaledToFit(size: CGSize(width: 25, height: 25))
-        .withRenderingMode(.alwaysTemplate)
-    }
-
-    guard
-      let iconName = self["icon"] as? String,
-      let icon = NativeNavigationIcon(rawValue: iconName),
-      let image = UIImage(systemName: icon.systemName)
-    else {
-      preconditionFailure("The native navigation icon is invalid.")
-    }
-    return image
-  }
-}
-
 private extension UIColor {
-  convenience init(argb: Int) {
+  convenience init(argb: Int64) {
     self.init(
       red: CGFloat((argb >> 16) & 0xFF) / 255,
       green: CGFloat((argb >> 8) & 0xFF) / 255,
