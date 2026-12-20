@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/environment/environment.dart';
-import 'package:roadway/src/core/geo/geo_polyline.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/map/map_overlay.dart';
@@ -14,7 +13,7 @@ import 'package:roadway/src/core/ui/widgets/raised_panel.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_labels.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_progress.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
-import 'package:roadway/src/features/vehicle/presentation/widgets/vehicle_model_view.dart';
+import 'package:roadway/src/features/vehicle/presentation/model/vehicle_model_files.dart';
 
 /// The top of the home. The trip's map fills it and dissolves into the page;
 /// the traveller's own vehicle stands in front of the route in 3D, turning and
@@ -26,7 +25,6 @@ class HomeHero extends StatelessWidget {
     required this.travellerName,
     required this.vehicle,
     required this.scroll,
-    required this.carYaw,
     required this.onSearch,
     this.progress,
     this.reveal = const AlwaysStoppedAnimation<double>(1),
@@ -43,15 +41,12 @@ class HomeHero extends StatelessWidget {
   /// The page's scroll offset in logical pixels, for parallax.
   final ValueListenable<double> scroll;
 
-  /// Extra turn of the vehicle, derived from the scroll by the page.
-  final ValueListenable<double> carYaw;
   final VoidCallback onSearch;
 
   /// Draws the travelled part of the route in.
   final Animation<double> reveal;
 
   static const double _mapHeight = 470;
-  static const double _carHeight = 230;
   static const double _searchHeight = 60;
 
   /// Total height, including the overlapping search field.
@@ -147,30 +142,6 @@ class HomeHero extends StatelessWidget {
             right: 24,
             child: _Greeting(name: travellerName, progress: progress),
           ),
-          // The vehicle, rising and turning with the scroll.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: _searchHeight - 6,
-            height: _carHeight,
-            child: ValueListenableBuilder<double>(
-              valueListenable: scroll,
-              child: VehicleModelView(
-                paint: Color(vehicle.paintArgb),
-                semanticLabel: 'Modelo 3D de tu ${vehicle.name}',
-                yawBias: carYaw,
-                initialYaw: 0.75,
-                pitch: 0.2,
-              ),
-              builder: (BuildContext context, double offset, Widget? child) {
-                final double t = (offset / 320).clamp(0.0, 1.0);
-                return Transform.translate(
-                  offset: Offset(0, -t * 40),
-                  child: Transform.scale(scale: 1 - t * 0.12, child: child),
-                );
-              },
-            ),
-          ),
           Positioned(
             left: 20,
             right: 20,
@@ -223,18 +194,25 @@ class HomeHero extends StatelessWidget {
     ];
 
     if (Environment().mapboxAccessToken.isNotEmpty) {
-      // Behind the vehicle, tilted, looking toward the next stop.
-      final GeoPoint ahead =
-          active.next?.stop.position ?? active.trip.route.last;
       return TerrainMap(
         flyIn: flyIn,
-        overlays: overlays,
+        // The vehicle model marks the position, so drop the position dot.
+        overlays: overlays.sublist(0, overlays.length - 1),
+        // The traveller's own vehicle on the road, in its paint, facing the
+        // way the road runs.
+        model: MapModel(
+          uri: VehicleModelFiles.uriFor(vehicle),
+          position: active.position,
+          bearing: active.heading,
+          scale: 34,
+        ),
         camera: MapCamera(
           center: active.position,
-          zoom: 8.6,
-          pitch: 64,
-          bearing: GeoPolyline.bearing(active.position, ahead),
-          padding: EdgeInsets.only(top: size.height * 0.42),
+          zoom: 15.8,
+          pitch: 62,
+          // A three-quarter view: the car's side and the road ahead.
+          bearing: active.heading - 38,
+          padding: EdgeInsets.only(top: size.height * 0.38),
         ),
         ornamentMargin: EdgeInsets.only(
           left: 24,
@@ -246,7 +224,7 @@ class HomeHero extends StatelessWidget {
     final MapViewport viewport = MapViewport.fit(
       active.trip.route,
       size,
-      padding: EdgeInsets.fromLTRB(48, topInset + 150, 48, _carHeight - 10),
+      padding: EdgeInsets.fromLTRB(48, topInset + 150, 48, 60),
     );
     return StaticMapLayer(
       viewport: viewport,

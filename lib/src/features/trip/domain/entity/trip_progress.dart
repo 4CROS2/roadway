@@ -35,6 +35,7 @@ final class TripProgress extends Equatable {
     required this.routeAhead,
     required this.position,
     required this.upcoming,
+    required this.heading,
     this.reach,
   });
 
@@ -53,6 +54,10 @@ final class TripProgress extends Equatable {
       travelledRoute: travelled,
       routeAhead: ahead,
       position: line.pointAt(trip.progress),
+      heading: GeoPolyline.bearing(
+        line.pointAt(trip.progress),
+        line.pointAt(trip.progress + 1.5 / line.length),
+      ),
       reach: reach,
       upcoming: <StopForecast>[
         for (final TripStop stop in trip.upcomingStops)
@@ -74,6 +79,9 @@ final class TripProgress extends Equatable {
   /// The vehicle's position on the route.
   final GeoPoint position;
 
+  /// Compass bearing of the road at [position], in degrees.
+  final double heading;
+
   /// Cumulative km the current tank or charge reaches; null when the fuel
   /// level is unknown.
   final Kilometers? reach;
@@ -94,6 +102,7 @@ final class TripProgress extends Equatable {
     travelledRoute,
     routeAhead,
     position,
+    heading,
     reach,
     upcoming,
   ];

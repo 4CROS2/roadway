@@ -1,13 +1,17 @@
 import 'package:roadway/src/core/entities/measures.dart';
+import 'package:roadway/src/core/geo/geo_polyline.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
+import 'package:roadway/src/core/geo/polyline_codec.dart';
+import 'package:roadway/src/features/home/data/repository/sample_routes.dart';
 import 'package:roadway/src/features/home/domain/entity/home_snapshot.dart';
 import 'package:roadway/src/features/home/domain/repository/home_repository.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
 
 /// SAMPLE DATA. Stands in for the backend until trips and vehicles are stored:
-/// the traveller, vehicle, trips, distances and costs below are illustrative,
-/// and the route follows town centres, not real road geometry.
+/// the traveller, vehicle, trips, distances and costs below are illustrative.
+/// The active trip follows a real driving route; recent trips join town
+/// centres.
 final class SampleHomeRepository implements HomeRepository {
   const SampleHomeRepository({this.withActiveTrip = true});
 
@@ -26,72 +30,73 @@ final class SampleHomeRepository implements HomeRepository {
 
   static const Vehicle _vehicle = Vehicle(
     make: 'Toyota',
-    model: 'RAV4',
-    year: 2023,
+    model: 'Corolla Cross',
+    year: 2027,
     energy: EnergySource.gasoline,
-    range: Kilometers(680),
-    capacity: 55,
-    efficiency: 12.4,
-    paintArgb: 0xFF1F4FB8,
+    range: Kilometers(650),
+    capacity: 47,
+    efficiency: 13.8,
+    paintArgb: 0xFF24477F,
   );
 
-  static final Trip _coast = Trip(
-    id: 'sample-coast',
-    origin: 'Medellín',
-    destination: 'Cartagena',
-    startsOn: DateTime(2026, 12, 18),
-    endsOn: DateTime(2026, 12, 22),
-    route: const <GeoPoint>[
-      GeoPoint(6.2442, -75.5812),
-      GeoPoint(6.3373, -75.5579),
-      GeoPoint(6.4858, -75.3950),
-      GeoPoint(6.6469, -75.4606),
-      GeoPoint(6.9633, -75.4175),
-      GeoPoint(7.1650, -75.4397),
-      GeoPoint(7.5800, -75.4014),
-      GeoPoint(7.9864, -75.1933),
-      GeoPoint(8.4097, -75.5853),
-      GeoPoint(8.9478, -75.4425),
-      GeoPoint(9.3047, -75.3978),
-      GeoPoint(9.7174, -75.1202),
-      GeoPoint(10.3317, -75.4128),
-      GeoPoint(10.3910, -75.4794),
-    ],
-    stops: const <TripStop>[
-      TripStop(
-        name: 'Yarumal',
-        kind: StopKind.meal,
-        at: Kilometers(122),
-        position: GeoPoint(6.9633, -75.4175),
-        note: 'Desayuno',
+  static final Trip _coast = _onRoute(
+    route: decodePolyline(medellinCartagenaRoute.replaceAll('\n', '')),
+    travelled: 230,
+    stops: const <(String, StopKind, GeoPoint, String)>[
+      ('Yarumal', StopKind.meal, GeoPoint(6.9633, -75.4175), 'Desayuno'),
+      (
+        'Caucasia',
+        StopKind.refuel,
+        GeoPoint(7.9864, -75.1933),
+        'Llenar tanque',
       ),
-      TripStop(
-        name: 'Caucasia',
-        kind: StopKind.refuel,
-        at: Kilometers(281),
-        position: GeoPoint(7.9864, -75.1933),
-        note: 'Llenar tanque',
+      (
+        'Sincelejo',
+        StopKind.meal,
+        GeoPoint(9.3047, -75.3978),
+        'Almuerzo · 45 min',
       ),
-      TripStop(
-        name: 'Sincelejo',
-        kind: StopKind.meal,
-        at: Kilometers(472),
-        position: GeoPoint(9.3047, -75.3978),
-        note: 'Almuerzo · 45 min',
-      ),
-      TripStop(
-        name: 'Cartagena',
-        kind: StopKind.lodging,
-        at: Kilometers(642),
-        position: GeoPoint(10.3910, -75.4794),
-        note: 'Hotel · check-in 19:00',
+      (
+        'Cartagena',
+        StopKind.lodging,
+        GeoPoint(10.3910, -75.4794),
+        'Hotel · check-in 19:00',
       ),
     ],
-    length: const Kilometers(642),
-    travelled: const Kilometers(214),
-    estimatedCost: Money.units(318400, 'COP', fractionDigits: 0),
-    fuelLevel: 0.24,
   );
+
+  /// Builds the active trip with each stop placed by its distance along the
+  /// real route.
+  static Trip _onRoute({
+    required List<GeoPoint> route,
+    required double travelled,
+    required List<(String, StopKind, GeoPoint, String)> stops,
+  }) {
+    final GeoPolyline line = GeoPolyline(route);
+    return Trip(
+      id: 'sample-coast',
+      origin: 'Medellín',
+      destination: 'Cartagena',
+      startsOn: DateTime(2026, 12, 18),
+      endsOn: DateTime(2026, 12, 22),
+      route: route,
+      stops: <TripStop>[
+        for (final (String name, StopKind kind, GeoPoint at, String note)
+            in stops)
+          TripStop(
+            name: name,
+            kind: kind,
+            at: Kilometers(line.distanceAlong(at).roundToDouble()),
+            position: at,
+            note: note,
+          ),
+      ],
+      length: Kilometers(line.length.roundToDouble()),
+      travelled: Kilometers(travelled),
+      estimatedCost: Money.units(318400, 'COP', fractionDigits: 0),
+      fuelLevel: 0.26,
+    );
+  }
 
   static final Trip _boyaca = Trip(
     id: 'sample-boyaca',

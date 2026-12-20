@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/shaders/shader_surface.dart';
+import 'package:roadway/src/features/vehicle/presentation/model/vehicle_silhouette.dart';
 
 final class _VehicleUniforms implements ShaderUniforms {
   const _VehicleUniforms({
@@ -15,8 +16,10 @@ final class _VehicleUniforms implements ShaderUniforms {
     required this.glass,
     required this.trim,
     required this.shadow,
+    required this.silhouette,
   });
 
+  final VehicleSilhouette silhouette;
   final ValueListenable<double> yaw;
   final ValueListenable<double>? yawBias;
   final double pitch;
@@ -35,6 +38,7 @@ final class _VehicleUniforms implements ShaderUniforms {
       ..color(glass)
       ..color(trim)
       ..color(shadow);
+    silhouette.write(writer);
   }
 
   @override
@@ -46,7 +50,8 @@ final class _VehicleUniforms implements ShaderUniforms {
       other.paint == paint &&
       other.glass == glass &&
       other.trim == trim &&
-      other.shadow == shadow;
+      other.shadow == shadow &&
+      identical(other.silhouette, silhouette);
 
   @override
   int get hashCode => Object.hash(
@@ -57,6 +62,7 @@ final class _VehicleUniforms implements ShaderUniforms {
     glass,
     trim,
     shadow,
+    identityHashCode(silhouette),
   );
 }
 
@@ -68,6 +74,7 @@ class VehicleModelView extends StatefulWidget {
     super.key,
     required this.paint,
     required this.semanticLabel,
+    this.silhouette = VehicleSilhouette.midSizeSuv,
     this.initialYaw = 0.62,
     this.pitch = 0.26,
     this.yawBias,
@@ -79,6 +86,9 @@ class VehicleModelView extends StatefulWidget {
 
   final Color paint;
   final String semanticLabel;
+
+  /// The body shape to render.
+  final VehicleSilhouette silhouette;
 
   /// Radians around the vehicle; 0 looks at its right side, positive values
   /// swing toward the front.
@@ -172,6 +182,7 @@ class _VehicleModelViewState extends State<VehicleModelView>
                   glass: palette.glass,
                   trim: const Color(0xFF2A2D33),
                   shadow: palette.ink.withValues(alpha: 0.32),
+                  silhouette: widget.silhouette,
                 ),
               ),
             ),

@@ -42,6 +42,20 @@ final class GeoPolyline {
     );
   }
 
+  /// Kilometres along the line to the vertex nearest [point].
+  double distanceAlong(GeoPoint point) {
+    int nearest = 0;
+    double best = double.infinity;
+    for (int i = 0; i < points.length; i++) {
+      final double d = _haversine(points[i], point);
+      if (d < best) {
+        best = d;
+        nearest = i;
+      }
+    }
+    return _cumulative[nearest];
+  }
+
   /// Initial compass bearing in degrees (0 = north, clockwise) from [from]
   /// toward [to].
   static double bearing(GeoPoint from, GeoPoint to) {

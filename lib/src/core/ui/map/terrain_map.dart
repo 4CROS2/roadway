@@ -42,6 +42,26 @@ final class MapCamera {
   );
 }
 
+/// A 3D model placed on the map: a glTF file at [position], turned to
+/// [bearing] and scaled by [scale] so it reads at the camera's zoom.
+@immutable
+final class MapModel {
+  const MapModel({
+    required this.uri,
+    required this.position,
+    this.bearing = 0,
+    this.scale = 1,
+  });
+
+  /// File or network URI of a .glb in metres, front along +x, y up.
+  final Future<Uri> uri;
+  final GeoPoint position;
+
+  /// Compass bearing the model's front faces, in degrees.
+  final double bearing;
+  final double scale;
+}
+
 /// A non-interactive Mapbox map in 3D: terrain raised from Mapbox's elevation
 /// tiles, a tilted [camera], and [overlays] drawn as style layers so they lie
 /// on the terrain in perspective. It ignores touches so the page around it
@@ -51,6 +71,7 @@ class TerrainMap extends StatefulWidget {
     super.key,
     required this.camera,
     this.overlays = const <MapOverlay>[],
+    this.model,
     this.styleUri = MapboxStyles.STANDARD,
     this.exaggeration = 1.5,
     this.flyIn = false,
@@ -59,6 +80,9 @@ class TerrainMap extends StatefulWidget {
 
   final MapCamera camera;
   final List<MapOverlay> overlays;
+
+  /// A 3D model standing on the terrain, such as the traveller's vehicle.
+  final MapModel? model;
   final String styleUri;
 
   /// Vertical scale of the terrain.
@@ -190,6 +214,11 @@ class _TerrainMapState extends State<TerrainMap> {
         circleEmissiveStrength: 1,
       ),
     );
+    try {
+      await _addModel(style);
+    } on Object catch (error) {
+      debugPrint('TerrainMap: the 3D model could not be added: $error');
+    }
     _styleReady = true;
 
     if (widget.flyIn && mounted) {
@@ -198,6 +227,43 @@ class _TerrainMapState extends State<TerrainMap> {
         MapAnimationOptions(duration: 2600),
       );
     }
+  }
+
+  Future<void> _addModel(MapboxMap style) async {
+    final MapModel? model = widget.model;
+    if (model == null) return;
+    final Uri uri = await model.uri;
+    await style.addStyleModel('roadway-model', uri.toString());
+    await style.addSource(
+      GeoJsonSource(
+        id: 'roadway-model-source',
+        data: jsonEncode(<String, Object>{
+          'type': 'Feature',
+          'properties': <String, Object>{},
+          'geometry': <String, Object>{
+            'type': 'Point',
+            'coordinates': <double>[
+              model.position.longitude,
+              model.position.latitude,
+            ],
+          },
+        }),
+      ),
+    );
+    await style.addLayer(
+      ModelLayer(
+        id: 'roadway-model',
+        sourceId: 'roadway-model-source',
+        modelId: 'roadway-model',
+        modelType: ModelType.COMMON_3D,
+        modelScale: <double>[model.scale, model.scale, model.scale],
+        // The model's front is +x (east); Mapbox turns it clockwise by z.
+        modelRotation: <double>[0, 0, model.bearing - 90],
+        modelCastShadows: true,
+        modelReceiveShadows: true,
+        modelEmissiveStrength: 0.6,
+      ),
+    );
   }
 
   @override

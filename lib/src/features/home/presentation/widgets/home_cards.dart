@@ -13,6 +13,8 @@ import 'package:roadway/src/core/ui/widgets/stat_tile.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_labels.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_progress.dart';
+import 'package:roadway/src/features/vehicle/presentation/model/vehicle_silhouette.dart';
+import 'package:roadway/src/features/vehicle/presentation/widgets/vehicle_model_view.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
 
 /// The trip in progress: how far along it is and how far the tank reaches, the
@@ -272,7 +274,16 @@ class VehicleCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(
+            height: 150,
+            child: VehicleModelView(
+              paint: Color(vehicle.paintArgb),
+              silhouette: VehicleSilhouettes.of(vehicle),
+              semanticLabel: '${vehicle.name} en 3D',
+              initialYaw: 0.7,
+              pitch: 0.18,
+            ),
+          ),
           Row(
             children: <Widget>[
               Expanded(

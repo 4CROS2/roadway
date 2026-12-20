@@ -1,10 +1,8 @@
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
-import 'package:roadway/src/core/ui/listenables.dart';
 import 'package:roadway/src/core/ui/widgets/quick_action_row.dart';
 import 'package:roadway/src/core/ui/widgets/section_header.dart';
 import 'package:roadway/src/core/ui/widgets/snap_carousel.dart';
@@ -73,9 +71,6 @@ class _HomeViewState extends State<HomeView>
 
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<double> _scroll = ValueNotifier<double>(0);
-  late final ValueListenable<double> _carYaw = _scroll.map(
-    (double offset) => -offset * 0.004,
-  );
 
   @override
   void initState() {
@@ -128,7 +123,6 @@ class _HomeViewState extends State<HomeView>
             vehicle: snapshot.vehicle,
             progress: progress,
             scroll: _scroll,
-            carYaw: _carYaw,
             reveal: _route,
             flyIn:
                 !widget.state.introPlayed &&

@@ -19,13 +19,25 @@ uniform vec4 uPaint;
 uniform vec4 uGlass;
 uniform vec4 uTrim;
 uniform vec4 uShadow;
+// Side profile: 12 points, counter-clockwise from the rear bottom, two per vec4.
+uniform vec4 uP0;
+uniform vec4 uP1;
+uniform vec4 uP2;
+uniform vec4 uP3;
+uniform vec4 uP4;
+uniform vec4 uP5;
+uniform vec4 uDims;    // half width, axle x, wheel radius, track
+uniform vec4 uGlass1;  // belt y, glass top y, front glass x, B-pillar x
+uniform vec4 uGlass2;  // rear glass x, rail front x, rail rear x, rails (0/1)
+uniform vec4 uLamps;   // headlight y0, y1, tail-light y0, y1
+uniform vec4 uExtent;  // front x, rear x, height, greenhouse taper
 
 out vec4 fragColor;
 
-const float WHEEL_X = 1.40;
-const float WHEEL_R = 0.39;
-const float TRACK = 0.80;
-const float HALF_WIDTH = 0.92;
+#define HALF_WIDTH uDims.x
+#define WHEEL_X uDims.y
+#define WHEEL_R uDims.z
+#define TRACK uDims.w
 
 // ---------------------------------------------------------------- primitives
 
@@ -39,21 +51,11 @@ float sdCylinderZ(vec3 p, float r, float halfWidth) {
   return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
 }
 
-// Side profile of the body, counter-clockwise from the rear bottom.
+// Side profile of the body, from the uniforms.
 float sdProfile(vec2 p) {
   vec2 v[12] = vec2[12](
-    vec2(-2.22, 0.36),
-    vec2(2.20, 0.36),
-    vec2(2.30, 0.62),
-    vec2(2.27, 0.86),
-    vec2(2.10, 1.00),
-    vec2(1.10, 1.12),
-    vec2(0.30, 1.66),
-    vec2(-1.55, 1.72),
-    vec2(-2.10, 1.66),
-    vec2(-2.26, 1.30),
-    vec2(-2.31, 0.92),
-    vec2(-2.30, 0.55)
+    uP0.xy, uP0.zw, uP1.xy, uP1.zw, uP2.xy, uP2.zw,
+    uP3.xy, uP3.zw, uP4.xy, uP4.zw, uP5.xy, uP5.zw
   );
   float d = dot(p - v[0], p - v[0]);
   float s = 1.0;
@@ -73,7 +75,7 @@ float sdProfile(vec2 p) {
 
 // Half width of the body at height y: the greenhouse tucks in above the belt.
 float halfWidthAt(float y) {
-  return HALF_WIDTH - smoothstep(1.05, 1.72, y) * 0.17;
+  return HALF_WIDTH - smoothstep(uGlass1.x - 0.03, uExtent.z, y) * uExtent.w;
 }
 
 float bodyShape(vec3 p) {
@@ -90,15 +92,18 @@ float bodyShape(vec3 p) {
 }
 
 float roofRails(vec3 p) {
+  if (uGlass2.w < 0.5) return 1e3;
   vec3 q = p;
-  q.z = abs(q.z) - 0.62;
-  return sdRoundBox(q - vec3(-0.65, 1.735, 0.0), vec3(1.0, 0.03, 0.03), 0.025);
+  q.z = abs(q.z) - (HALF_WIDTH - uExtent.w - 0.12);
+  float center = 0.5 * (uGlass2.y + uGlass2.z);
+  float halfLength = 0.5 * (uGlass2.y - uGlass2.z);
+  return sdRoundBox(q - vec3(center, uExtent.z + 0.02, 0.0), vec3(halfLength, 0.03, 0.03), 0.025);
 }
 
 float mirrors(vec3 p) {
   vec3 q = p;
-  q.z = abs(q.z) - 0.93;
-  return sdRoundBox(q - vec3(0.55, 1.18, 0.0), vec3(0.11, 0.07, 0.09), 0.04);
+  q.z = abs(q.z) - (HALF_WIDTH + 0.01);
+  return sdRoundBox(q - vec3(uGlass1.z + 0.12, uGlass1.x + 0.08, 0.0), vec3(0.11, 0.07, 0.09), 0.04);
 }
 
 float wheels(vec3 p) {
@@ -167,8 +172,8 @@ vec3 studio(vec3 r) {
 
 // Ray against the car's bounding box, so empty pixels skip the march.
 vec2 boundsHit(vec3 ro, vec3 rd) {
-  vec3 lo = vec3(-2.5, 0.0, -1.15);
-  vec3 hi = vec3(2.5, 1.9, 1.15);
+  vec3 lo = vec3(uExtent.y - 0.2, 0.0, -HALF_WIDTH - 0.25);
+  vec3 hi = vec3(uExtent.x + 0.2, uExtent.z + 0.15, HALF_WIDTH + 0.25);
   vec3 inv = 1.0 / rd;
   vec3 t0 = (lo - ro) * inv;
   vec3 t1 = (hi - ro) * inv;
@@ -182,7 +187,7 @@ void main() {
   vec2 uv = (frag - 0.5 * uSize) / uSize.y;
   uv.y = -uv.y;
 
-  vec3 target = vec3(0.0, 0.82, 0.0);
+  vec3 target = vec3(0.5 * (uExtent.x + uExtent.y), uExtent.z * 0.5, 0.0);
   vec3 eye = target + 10.8 * vec3(cos(uPitch) * cos(uYaw), sin(uPitch), cos(uPitch) * sin(uYaw));
   vec3 forward = normalize(target - eye);
   vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
@@ -218,14 +223,14 @@ void main() {
 
     if (material < 1.5) {
       float side = abs(n.z);
-      bool greenhouse = p.y > 1.13 && p.y < 1.69;
-      bool aPillar = p.x > 0.18 && p.x < 0.45;
-      bool bPillar = abs(p.x + 0.55) < 0.06;
-      bool dPillar = p.x < -1.9;
-      bool sideWindow = greenhouse && side > 0.55 && !aPillar && !bPillar && !dPillar && p.x < 0.30;
+      bool greenhouse = p.y > uGlass1.x && p.y < uGlass1.y;
+      bool bPillar = abs(p.x - uGlass1.w) < 0.06;
+      bool sideWindow = greenhouse && side > 0.55 && !bPillar
+          && p.x < uGlass1.z && p.x > uGlass2.x;
       bool windshield = greenhouse && n.x > 0.35 && side < 0.6;
-      bool rearGlass = p.y > 1.2 && n.x < -0.4 && side < 0.6 && abs(p.z) < 0.62;
-      bool cladding = p.y < 0.55;
+      bool rearGlass = p.y > uGlass1.x + 0.08 && n.x < -0.35 && side < 0.6
+          && abs(p.z) < HALF_WIDTH - 0.3;
+      bool cladding = p.y < 0.52;
       float archDistance = length(vec2(abs(p.x) - WHEEL_X, p.y - WHEEL_R - 0.02)) - (WHEEL_R + 0.13);
       cladding = cladding || archDistance < 0.08;
 
@@ -233,14 +238,14 @@ void main() {
         base = uGlass.rgb;
         coat = 1.3;
         gloss = 160.0;
-      } else if (p.x > 2.12 && p.y > 0.84 && p.y < 0.97 && abs(p.z) > 0.38) {
+      } else if (p.x > uExtent.x - 0.18 && p.y > uLamps.x && p.y < uLamps.y && abs(p.z) > 0.36) {
         base = vec3(0.12);
-        emissive = vec3(0.95, 0.97, 1.0) * smoothstep(0.93, 0.89, p.y);
-      } else if (p.x > 2.15 && p.y > 0.52 && p.y < 0.80 && abs(p.z) < 0.55) {
+        emissive = vec3(0.95, 0.97, 1.0) * smoothstep(uLamps.y, mix(uLamps.x, uLamps.y, 0.4), p.y);
+      } else if (p.x > uExtent.x - 0.15 && p.y > 0.42 && p.y < uLamps.x - 0.04 && abs(p.z) < 0.58) {
         base = uTrim.rgb * 0.6;
         coat = 0.4;
         base += 0.05 * step(0.5, fract(p.z * 9.0));
-      } else if (p.x < -2.18 && p.y > 0.98 && p.y < 1.12 && abs(p.z) > 0.42) {
+      } else if (p.x < uExtent.y + 0.14 && p.y > uLamps.z && p.y < uLamps.w && abs(p.z) > 0.30) {
         base = vec3(0.55, 0.04, 0.05);
         emissive = vec3(0.35, 0.02, 0.02);
       } else if (cladding) {
@@ -291,7 +296,8 @@ void main() {
   float alpha = 0.0;
   if (rd.y < 0.0) {
     vec3 g = eye + rd * (-eye.y / rd.y);
-    vec2 footprint = abs(g.xz) - vec2(2.05, 0.78);
+    float centerX = 0.5 * (uExtent.x + uExtent.y);
+    vec2 footprint = abs(vec2(g.x - centerX, g.z)) - vec2(0.5 * (uExtent.x - uExtent.y) - 0.2, HALF_WIDTH - 0.12);
     float distanceToCar = length(max(footprint, 0.0)) + min(max(footprint.x, footprint.y), 0.0);
     float contact = 1.0 - smoothstep(-0.4, 0.7, distanceToCar);
     float tires = 0.0;
