@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;font-family:Lexend,sans-serif;background:#FAFBF7;color:#1E2420;font-variant-numeric:tabular-nums}
+.status{height:47px}
+.top{display:flex;justify-content:space-between;padding:4px 20px 12px}
+.brand{font-weight:700;letter-spacing:.18em;font-size:15px}
+.page{font-size:12px;color:#6B756C}
+.map{position:relative;height:330px;background:#D8E8CF;overflow:hidden}
+.map:before{content:"";position:absolute;right:-40px;top:-30px;width:180px;height:140px;border-radius:50%;background:#B9D7E8}
+.map svg{position:absolute;inset:0}
+.d{position:absolute;font-size:12px;font-weight:600;color:#E3242B;background:#FAFBF7;padding:1px 5px;border-radius:4px}
+.town{position:absolute;font-size:12px;font-weight:600}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#1E242010 1px,transparent 1px),linear-gradient(90deg,#1E242010 1px,transparent 1px);background-size:65px 65px}
+.ref{position:absolute;top:6px;left:8px;font-size:10px;color:#6B756C}
+h1{font-size:22px;font-weight:600;padding:16px 20px 4px}
+.sub{font-size:13px;color:#6B756C;padding:0 20px 12px}
+.band{display:grid;grid-template-columns:1fr 1fr 1fr;margin:0 20px;background:#fff;border:1px solid #DDE3D8;border-radius:16px}
+.band div{padding:12px}.band b{display:block;font-size:18px}.band span{font-size:11px;color:#6B756C}
+.legend{display:flex;gap:8px;padding:16px 20px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px;font-size:12px;border:1px solid #DDE3D8;border-radius:999px;padding:6px 10px;background:#fff}
+.legend i{width:10px;height:10px;border-radius:2px}
+.tab{position:absolute;bottom:22px;left:16px;right:16px;height:62px;border-radius:31px;background:#ffffffee;box-shadow:0 4px 20px #0000001a;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:#6B756C}
+.tab i{display:block;width:22px;height:22px;border-radius:6px;background:#C8CCD3;margin:0 auto 3px}
+.tab .on{color:#2B6CB0}.tab .on i{background:#2B6CB0}
+</style></head><body>
+<div class="status"></div>
+<div class="top"><div class="brand">ROADWAY</div><div class="page">Lámina 14 · C4</div></div>
+<div class="map"><div class="grid"></div><span class="ref">A&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;B&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;C</span>
+ <svg viewBox="0 0 390 330"><path d="M40 300 C90 250 100 200 160 170 S250 120 290 80 S350 40 370 20" fill="none" stroke="#E3242B" stroke-width="7"/><path d="M40 300 C90 250 100 200 160 170 S250 120 290 80 S350 40 370 20" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="0"/><path d="M10 200 C80 210 140 240 200 300" fill="none" stroke="#F6C431" stroke-width="5"/><circle cx="160" cy="170" r="7" fill="#2B6CB0" stroke="#fff" stroke-width="3"/></svg>
+ <span class="town" style="left:28px;top:306px">Medellín</span><span class="town" style="left:170px;top:150px">Caucasia</span><span class="town" style="left:300px;top:62px">Sincelejo</span>
+ <span class="d" style="left:92px;top:226px">230</span><span class="d" style="left:228px;top:118px">188</span><span class="d" style="left:332px;top:28px">224</span>
+</div>
+<h1>Medellín → Cartagena</h1>
+<div class="sub">En ruta · faltan 412 km · datos de ejemplo</div>
+<div class="band"><div><b>$318.400</b><span>gasto estimado</span></div><div><b>680 km</b><span>autonomía RAV4</span></div><div><b>Caucasia</b><span>próximo tanqueo</span></div></div>
+<div class="legend"><span><i style="background:#E3242B"></i>Rutas</span><span><i style="background:#2B6CB0"></i>Hospedajes</span><span><i style="background:#F6C431"></i>Gasolina</span><span><i style="background:#3BA55C"></i>Electrolinera</span><span><i style="background:#1E2420"></i>Lugares</span></div>
+<div class="tab"><div class="on"><i></i>Inicio</div><div><i></i>Viajes</div><div><i></i>Vehículo</div><div><i></i>Perfil</div></div>
+</body></html>

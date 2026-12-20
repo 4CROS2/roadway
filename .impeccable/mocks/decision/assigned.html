@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;font-family:Lexend,sans-serif;background:#fff;color:#16181D;font-variant-numeric:tabular-nums}
+.status{height:47px}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:4px 20px 10px}
+.brand{font-weight:700;letter-spacing:.18em;font-size:15px}
+.who{font-size:13px;color:#5B616E}
+.map{position:relative;height:250px;margin:0 12px;border-radius:22px;overflow:hidden;
+ background:
+  repeating-radial-gradient(circle at 30% 70%,#EEF0E8 0 9px,#E3E7DA 9px 10px),
+  #EEF0E8}
+.route{position:absolute;inset:0}
+.chip{position:absolute;left:14px;top:14px;background:#16181D;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500}
+.eta{position:absolute;right:14px;bottom:14px;background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 1px 0 #16181D22}
+.eta b{font-size:20px;font-weight:600}.eta span{font-size:11px;color:#5B616E;display:block}
+h1{font-size:24px;font-weight:600;letter-spacing:-.01em;padding:16px 20px 2px}
+.sub{font-size:13px;color:#5B616E;padding:0 20px 10px}
+.book{margin:0 20px;border-top:2px solid #16181D}
+.row{display:grid;grid-template-columns:62px 34px 1fr 74px;align-items:center;min-height:52px;border-bottom:1px solid #D9DCE1;position:relative}
+.km{font-size:17px;font-weight:600}
+.km small{font-size:10px;font-weight:400;color:#5B616E;display:block}
+.tulip{width:26px;height:26px;border:1.5px solid #16181D;border-radius:50%;position:relative}
+.tulip:after{content:"";position:absolute;left:11px;top:-2px;width:2px;height:16px;background:#16181D;transform:rotate(35deg)}
+.what{font-size:14px;font-weight:500}.what small{display:block;font-size:11px;color:#5B616E;font-weight:400}
+.tag{justify-self:end;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px}
+.fuel{background:#FF6A13;color:#fff}.sleep{background:#16181D;color:#fff}
+.hl{position:absolute;left:0;top:0;bottom:0;width:58px;background:#F2F542;z-index:-1}
+.range{display:flex;justify-content:space-between;font-size:11px;color:#5B616E;padding:6px 20px 0}
+.range b{color:#16181D}
+.facts{display:grid;grid-template-columns:1fr 1fr 1fr;margin:14px 20px 0;border-top:1px solid #D9DCE1}
+.facts div{padding:10px 0}.facts b{font-size:18px;font-weight:600;display:block}.facts span{font-size:11px;color:#5B616E}
+.tab{position:absolute;bottom:22px;left:16px;right:16px;height:62px;border-radius:31px;background:#ffffffee;box-shadow:0 4px 20px #0000001a;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:#5B616E}
+.tab i{display:block;width:22px;height:22px;border-radius:6px;background:#C8CCD3;margin:0 auto 3px}
+.tab .on{color:#2563EB}.tab .on i{background:#2563EB}
+</style></head><body>
+<div class="status"></div>
+<div class="top"><div class="brand">ROADWAY</div><div class="who">Andrés · datos de ejemplo</div></div>
+<div class="map">
+ <svg class="route" viewBox="0 0 366 250"><path d="M30 220 C80 180 70 140 130 120 S220 90 250 60 S320 30 340 20" fill="none" stroke="#16181D" stroke-width="5" stroke-linecap="round"/><path d="M30 220 C80 180 70 140 130 120" fill="none" stroke="#2563EB" stroke-width="5" stroke-linecap="round"/><circle cx="130" cy="120" r="8" fill="#2563EB" stroke="#fff" stroke-width="3"/><rect x="243" y="53" width="14" height="14" rx="3" fill="#FF6A13"/><rect x="333" y="13" width="14" height="14" rx="3" fill="#16181D"/></svg>
+ <div class="chip">En ruta · Medellín → Cartagena</div>
+ <div class="eta"><b>412 km</b><span>faltan · 6 h 10 min</span></div>
+</div>
+<h1>Próximas paradas</h1>
+<div class="sub">Calculado para tu Toyota RAV4 2023 · autonomía 680 km</div>
+<div class="book">
+ <div class="row"><div class="hl"></div><div class="km">230<small>km</small></div><div class="tulip"></div><div class="what">Caucasia<small>Repostar · te quedan 118 km</small></div><span class="tag fuel">Gasolina</span></div>
+ <div class="row"><div class="hl"></div><div class="km">418<small>km</small></div><div class="tulip"></div><div class="what">Sincelejo<small>Almuerzo · 45 min</small></div><span class="tag" style="border:1px solid #16181D">Parada</span></div>
+ <div class="row"><div class="km">642<small>km</small></div><div class="tulip"></div><div class="what">Cartagena<small>Hotel · check-in 19:00</small></div><span class="tag sleep">Hotel</span></div>
+</div>
+<div class="range"><span>Resaltado: alcance con el tanque actual</span><b>hasta km 348</b></div>
+<div class="facts"><div><b>$318.400</b><span>gasto estimado</span></div><div><b>2</b><span>tanqueos</span></div><div><b>58%</b><span>tanque</span></div></div>
+<div class="tab"><div class="on"><i></i>Inicio</div><div><i></i>Viajes</div><div><i></i>Vehículo</div><div><i></i>Perfil</div></div>
+</body></html>

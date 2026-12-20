@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;font-family:Lexend,sans-serif;background:#fff;color:#1F3FA8;font-variant-numeric:tabular-nums}
+.status{height:47px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 20px 10px;color:#16181D}
+.brand{font-weight:700;letter-spacing:.18em;font-size:15px}
+.stripe{height:6px;background:#D7262E;width:60px;border-radius:3px}
+.map{height:220px;margin:0 12px;border-radius:20px;background:#EEF1F6;position:relative;overflow:hidden}
+.map svg{position:absolute;inset:0}
+h1{font-size:22px;font-weight:600;padding:16px 20px 0;color:#16181D}
+.sub{font-size:12px;color:#9AA3AE;padding:2px 20px 10px}
+.side{margin:0 20px 12px;background-image:repeating-linear-gradient(#fff 0 27px,#C9D3EA 27px 28px);border-top:2px solid #1F3FA8}
+.head{display:flex;justify-content:space-between;font-weight:700;font-size:13px;padding:6px 0;text-transform:uppercase;letter-spacing:.06em}
+.trk{display:flex;justify-content:space-between;height:28px;align-items:center;font-size:14px}
+.trk.pending{color:#9AA3AE}
+.end{display:flex;justify-content:space-between;font-size:11px;color:#D7262E;font-weight:600;padding-top:4px}
+.tab{position:absolute;bottom:22px;left:16px;right:16px;height:62px;border-radius:31px;background:#ffffffee;box-shadow:0 4px 20px #0000001a;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:#9AA3AE}
+.tab i{display:block;width:22px;height:22px;border-radius:6px;background:#C8CCD3;margin:0 auto 3px}
+.tab .on{color:#1F3FA8}.tab .on i{background:#1F3FA8}
+</style></head><body>
+<div class="status"></div>
+<div class="top"><div class="brand">ROADWAY</div><div class="stripe"></div></div>
+<div class="map"><svg viewBox="0 0 366 220"><path d="M30 190 C90 160 90 120 150 100 S260 60 340 24" fill="none" stroke="#1F3FA8" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="100" r="8" fill="#D7262E" stroke="#fff" stroke-width="3"/></svg></div>
+<h1>Medellín → Cartagena</h1>
+<div class="sub">Toyota RAV4 2023 · cada lado cabe en un tanque (680 km) · datos de ejemplo</div>
+<div class="side"><div class="head"><span>Lado A</span><span>230 km</span></div>
+ <div class="trk"><span>Salida · Medellín</span><span>0</span></div>
+ <div class="trk"><span>Santa Fe de Antioquia</span><span>58</span></div>
+ <div class="trk"><span>Caucasia · gasolina</span><span>230</span></div>
+ <div class="end"><span>Fin del lado: repostar</span><span>quedan 118 km</span></div></div>
+<div class="side"><div class="head"><span>Lado B</span><span>412 km</span></div>
+ <div class="trk"><span>Sincelejo · almuerzo</span><span>418</span></div>
+ <div class="trk pending"><span>Mirador (por confirmar)</span><span>560</span></div>
+ <div class="trk"><span>Cartagena · hotel</span><span>642</span></div></div>
+<div class="tab"><div class="on"><i></i>Inicio</div><div><i></i>Viajes</div><div><i></i>Vehículo</div><div><i></i>Perfil</div></div>
+</body></html>

@@ -1,0 +1,72 @@
+import 'package:roadway/src/core/entities/measures.dart';
+
+/// Number and date formatting for the app's Spanish copy. Kept dependency-free
+/// for now; swap for `intl` when the app adds other locales.
+abstract final class Formatters {
+  static const String _group = '.';
+  static const String _decimal = ',';
+
+  static const Map<String, String> _currencySymbols = <String, String>{
+    'COP': r'$',
+    'MXN': r'$',
+    'ARS': r'$',
+    'CLP': r'$',
+    'USD': r'US$',
+    'EUR': '€',
+    'GBP': '£',
+  };
+
+  static const List<String> _months = <String>[
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sept',
+    'oct',
+    'nov',
+    'dic',
+  ];
+
+  static String integer(num value) {
+    final String digits = value.round().abs().toString();
+    final StringBuffer buffer = StringBuffer(value < 0 ? '-' : '');
+    for (int i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(_group);
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+
+  static String decimal(double value, {int fractionDigits = 1}) {
+    final String fixed = value.toStringAsFixed(fractionDigits);
+    final List<String> parts = fixed.split('.');
+    final String whole = integer(int.parse(parts.first));
+    return parts.length == 1 ? whole : '$whole$_decimal${parts.last}';
+  }
+
+  static String kilometers(Kilometers distance) => integer(distance.value);
+
+  static String money(Money amount) {
+    final String symbol =
+        _currencySymbols[amount.currency] ?? '${amount.currency} ';
+    final String value = amount.fractionDigits == 0
+        ? integer(amount.units)
+        : decimal(amount.units, fractionDigits: amount.fractionDigits);
+    return '$symbol$value';
+  }
+
+  static String percent(double fraction) => '${(fraction * 100).round()} %';
+
+  /// "18–22 dic", or "28 nov – 2 dic" across months.
+  static String dateRange(DateTime start, DateTime end) {
+    final String endText = '${end.day} ${_months[end.month - 1]}';
+    if (start.year == end.year && start.month == end.month) {
+      return '${start.day}–$endText';
+    }
+    return '${start.day} ${_months[start.month - 1]} – $endText';
+  }
+}

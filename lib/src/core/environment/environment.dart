@@ -16,5 +16,11 @@ class Environment {
   final String databaseId = const String.fromEnvironment('DATABASE_ID');
   final String appConfig = const String.fromEnvironment('APP_CONFIG');
   final String userSettingsTable = const String.fromEnvironment('USER_SETTINGS');
+
+  /// Mapbox public token (`pk.…`). Without it maps fall back to the
+  /// procedural relief.
+  final String mapboxAccessToken = const String.fromEnvironment(
+    'MAPBOX_ACCESS_TOKEN',
+  );
   bool get isDebug => kDebugMode;
 }

@@ -6,7 +6,8 @@
             "request": "launch",
             "program": "lib/main.dart",
             "args": [
-                "--dart-define-from-file=config/env/app.json"
+                "--dart-define-from-file=config/env/app.json",
+                "--dart-define-from-file=config/env/secrets.json"
             ]
         },
         {
@@ -16,7 +17,8 @@
             "program": "lib/main.dart",
             "args": [
                 "--profile",
-                "--dart-define-from-file=config/env/app.json"
+                "--dart-define-from-file=config/env/app.json",
+                "--dart-define-from-file=config/env/secrets.json"
             ]
         },
         {
@@ -26,7 +28,8 @@
             "program": "lib/main.dart",
             "args": [
                 "--release",
-                "--dart-define-from-file=config/env/app.json"
+                "--dart-define-from-file=config/env/app.json",
+                "--dart-define-from-file=config/env/secrets.json"
             ]
         }
     ]

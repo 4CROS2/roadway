@@ -18,7 +18,14 @@ class _ShellState extends State<Shell> {
       //backgroundColor: Colors.yellow,
       extendBody: true,
       body: widget.child,
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: Padding(
+        // iOS 26 floats the tab bar over the home indicator, so it takes only
+        // half of the bottom inset; elsewhere the bar clears it fully.
+        padding: EdgeInsets.only(
+          bottom: Theme.of(context).platform == TargetPlatform.iOS
+              ? MediaQuery.viewPaddingOf(context).bottom / 2
+              : MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: NativeNavigationBar(
           items: <NativeNavigationItem>[
             NativeNavigationItem(
