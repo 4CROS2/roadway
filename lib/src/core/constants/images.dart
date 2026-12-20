@@ -1,7 +1,12 @@
 import 'package:roadway/src/core/ui/image_loader.dart';
 
 enum AppImages {
-  icon(path: 'assets/icons/ic_roadway.png',source: .asset, format: .png);
+  icon(path: 'assets/png/ic_roadway.png', source: .asset, format: .png),
+  coffee(
+    path: 'assets/png/coffee.png',
+    source: .asset,
+    format: .svg,
+  );
 
   const AppImages({
     required this.path,

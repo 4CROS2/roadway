@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:roadway/src/core/constants/images.dart';
 import 'package:roadway_native_navigation/roadway_native_navigation.dart';
@@ -30,7 +30,7 @@ class _ShellState extends State<Shell> {
               icon: NativeNavigationIcon.search,
             ),
             .new(icon: .favorites, label: 'Perfil'),
-            .new(label: 'Custom', iconAsset: AppImages.icon.path),
+            .new(label: 'Custom', iconAsset: AppImages.coffee.path),
             //.new(icon: .favorites, label: 'Favoritos'),
           ],
           selectedIndex: widget.child.currentIndex,

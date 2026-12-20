@@ -7,6 +7,36 @@ public class RoadwayNativeNavigationPlugin: NSObject, FlutterPlugin {
       NativeNavigationBarFactory(messenger: registrar.messenger()),
       withId: "roadway_native_navigation/navigation_bar"
     )
+    let channel = FlutterMethodChannel(
+      name: "roadway_native_navigation",
+      binaryMessenger: registrar.messenger()
+    )
+    registrar.addMethodCallDelegate(RoadwayNativeNavigationPlugin(), channel: channel)
+  }
+
+  public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "getCapabilities" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    result([
+      "liquidGlass": Self.supportsLiquidGlass,
+      "material3Expressive": false,
+    ])
+  }
+
+  /// UIKit applies Liquid Glass on iOS 26+ when the app is built with the iOS 26
+  /// SDK and has not opted out through `UIDesignRequiresCompatibility`.
+  static var supportsLiquidGlass: Bool {
+    #if compiler(>=6.2)
+    if #available(iOS 26.0, *) {
+      let optedOut = Bundle.main.object(
+        forInfoDictionaryKey: "UIDesignRequiresCompatibility"
+      ) as? Bool ?? false
+      return !optedOut
+    }
+    #endif
+    return false
   }
 }
 
@@ -36,10 +66,64 @@ private final class NativeNavigationBarFactory: NSObject, FlutterPlatformViewFac
   }
 }
 
+/// Lays out the tab bar and, when present, the circular action button on its
+/// trailing side.
+private final class NativeNavigationContainerView: UIView {
+  static let actionSpacing: CGFloat = 12
+
+  let tabBar: UITabBar
+
+  var actionButton: UIButton? {
+    didSet {
+      guard oldValue !== actionButton else { return }
+      oldValue?.removeFromSuperview()
+      if let actionButton { addSubview(actionButton) }
+      setNeedsLayout()
+    }
+  }
+
+  init(frame: CGRect, tabBar: UITabBar) {
+    self.tabBar = tabBar
+    super.init(frame: frame)
+    backgroundColor = .clear
+    addSubview(tabBar)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) is not supported")
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard let actionButton else {
+      tabBar.frame = bounds
+      return
+    }
+
+    let size = bounds.height
+    let barWidth = max(0, bounds.width - size - Self.actionSpacing)
+    let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+    tabBar.frame = CGRect(
+      x: isRightToLeft ? bounds.width - barWidth : 0,
+      y: 0,
+      width: barWidth,
+      height: size
+    )
+    actionButton.frame = CGRect(
+      x: isRightToLeft ? 0 : bounds.width - size,
+      y: 0,
+      width: size,
+      height: size
+    )
+  }
+}
+
 private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformView, UITabBarDelegate {
   private let tabBar: UITabBar
+  private let containerView: NativeNavigationContainerView
   private let channel: FlutterMethodChannel
-  private let itemCount: Int
+  private var itemCount = 0
 
   init(
     frame: CGRect,
@@ -47,6 +131,56 @@ private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformVi
     arguments: Any?,
     messenger: FlutterBinaryMessenger
   ) {
+    tabBar = UITabBar(frame: frame)
+    containerView = NativeNavigationContainerView(frame: frame, tabBar: tabBar)
+    channel = FlutterMethodChannel(
+      name: "roadway_native_navigation/navigation_bar/\(viewId)",
+      binaryMessenger: messenger
+    )
+    super.init()
+
+    containerView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    tabBar.delegate = self
+    guard setItems(arguments) else {
+      preconditionFailure("Native navigation received invalid creation parameters.")
+    }
+    channel.setMethodCallHandler { [weak self] call, result in
+      self?.handle(call, result: result)
+    }
+  }
+
+  private func handle(_ call: FlutterMethodCall, result: FlutterResult) {
+    switch call.method {
+    case "setSelectedIndex":
+      guard let index = call.arguments as? Int, isValid(index) else {
+        result(FlutterError(
+          code: "invalid-selection",
+          message: "The native navigation item index is invalid.",
+          details: nil
+        ))
+        return
+      }
+      if tabBar.selectedItem?.tag != index {
+        tabBar.selectedItem = tabBar.items?[index]
+      }
+      result(nil)
+    case "setItems":
+      guard setItems(call.arguments) else {
+        result(FlutterError(
+          code: "invalid-items",
+          message: "The native navigation items are invalid.",
+          details: nil
+        ))
+        return
+      }
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Replaces the tab bar items. Returns `false` when the arguments are invalid.
+  private func setItems(_ arguments: Any?) -> Bool {
     guard
       let values = arguments as? [String: Any],
       let items = values["items"] as? [[String: Any]],
@@ -55,45 +189,21 @@ private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformVi
       let selectedIndex = values["selectedIndex"] as? Int,
       items.indices.contains(selectedIndex)
     else {
-      preconditionFailure("Native navigation received invalid creation parameters.")
+      return false
     }
 
-    tabBar = UITabBar(frame: frame)
-    itemCount = items.count
-    channel = FlutterMethodChannel(
-      name: "roadway_native_navigation/navigation_bar/\(viewId)",
-      binaryMessenger: messenger
-    )
-    super.init()
-
-    tabBar.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    tabBar.delegate = self
-    tabBar.items = items.enumerated().map { index, item in
+    let tabBarItems = items.enumerated().map { index, item in
       UITabBarItem(
         title: item["label"] as? String,
         image: item.iconImage,
         tag: index
       )
     }
-    tabBar.selectedItem = tabBar.items?[selectedIndex]
-    channel.setMethodCallHandler { [weak self] call, result in
-      guard call.method == "setSelectedIndex" else {
-        result(FlutterMethodNotImplemented)
-        return
-      }
-      guard let index = call.arguments as? Int, self?.isValid(index) == true else {
-        result(FlutterError(
-          code: "invalid-selection",
-          message: "The native navigation item index is invalid.",
-          details: nil
-        ))
-        return
-      }
-      if self?.tabBar.selectedItem?.tag != index {
-        self?.tabBar.selectedItem = self?.tabBar.items?[index]
-      }
-      result(nil)
-    }
+    tabBar.setItems(tabBarItems, animated: false)
+    tabBar.selectedItem = tabBarItems[selectedIndex]
+    itemCount = items.count
+    containerView.actionButton = (values["action"] as? [String: Any]).map(makeActionButton)
+    return true
   }
 
   deinit {
@@ -101,7 +211,37 @@ private final class NativeNavigationBarPlatformView: NSObject, FlutterPlatformVi
   }
 
   func view() -> UIView {
-    tabBar
+    containerView
+  }
+
+  private func makeActionButton(_ action: [String: Any]) -> UIButton {
+    var configuration = UIButton.Configuration.filled()
+    #if compiler(>=6.2)
+    if #available(iOS 26.0, *), RoadwayNativeNavigationPlugin.supportsLiquidGlass {
+      configuration = .prominentGlass()
+    }
+    #endif
+    configuration.cornerStyle = .capsule
+    configuration.image = action.iconImage
+    configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
+      pointSize: 20,
+      weight: .semibold
+    )
+    configuration.baseForegroundColor = .white
+
+    let button = UIButton(
+      configuration: configuration,
+      primaryAction: UIAction { [weak self] _ in
+        self?.channel.invokeMethod("onActionPressed", arguments: nil)
+      }
+    )
+    if let argb = action["backgroundColor"] as? Int {
+      let color = UIColor(argb: argb)
+      button.tintColor = color
+      button.configuration?.baseBackgroundColor = color
+    }
+    button.accessibilityLabel = action["label"] as? String
+    return button
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
@@ -118,6 +258,9 @@ private enum NativeNavigationIcon: String {
   case search
   case favorites
   case profile
+  case add
+  case chart
+  case group
 
   var systemName: String {
     switch self {
@@ -125,6 +268,9 @@ private enum NativeNavigationIcon: String {
     case .search: "magnifyingglass"
     case .favorites: "star"
     case .profile: "person"
+    case .add: "plus"
+    case .chart: "chart.bar"
+    case .group: "person.2"
     }
   }
 }
@@ -146,6 +292,17 @@ private extension Dictionary where Key == String, Value == Any {
       preconditionFailure("The native navigation icon is invalid.")
     }
     return image
+  }
+}
+
+private extension UIColor {
+  convenience init(argb: Int) {
+    self.init(
+      red: CGFloat((argb >> 16) & 0xFF) / 255,
+      green: CGFloat((argb >> 8) & 0xFF) / 255,
+      blue: CGFloat(argb & 0xFF) / 255,
+      alpha: CGFloat((argb >> 24) & 0xFF) / 255
+    )
   }
 }
 

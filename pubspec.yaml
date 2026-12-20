@@ -9,12 +9,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
-  appwrite: ^25.4.0
+  cupertino_icons: ^2.0.0
+  appwrite: ^29.0.0
   flutter_bloc: ^9.1.1
   hydrated_bloc: ^11.0.0
   meta: ^1.18.0
-  equatable: ^2.1.0
+  equatable: ^3.0.0
   get_it: ^9.2.1
   go_router: ^18.0.0
   uuid: ^4.6.0
@@ -22,6 +22,8 @@ dependencies:
   flutter_svg: ^2.3.0
   roadway_native_navigation:
     path: packages/roadway_native_navigation
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:
@@ -35,4 +37,4 @@ flutter:
       fonts:
         - asset: assets/fonts/Lexend-VariableFont.ttf
   assets:
-    - assets/icons/ic_roadway.png
+    - assets/png/
