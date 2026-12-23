@@ -6,7 +6,10 @@ import 'package:roadway/src/features/home/presentation/cubit/home_cubit.dart';
 
 void initializeHomeDependencies() {
   // Sample data until trips and vehicles come from the backend.
-  sl.registerLazySingleton<HomeRepository>(() => const SampleHomeRepository());
+  // No trip in progress until trips are stored: home shows the car parked.
+  sl.registerLazySingleton<HomeRepository>(
+    () => const SampleHomeRepository(withActiveTrip: false),
+  );
   sl.registerLazySingleton<HomeUsecase>(
     () => HomeUsecase(repository: sl<HomeRepository>()),
   );

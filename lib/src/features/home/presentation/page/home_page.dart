@@ -9,6 +9,7 @@ import 'package:roadway/src/features/home/domain/entity/home_snapshot.dart';
 import 'package:roadway/src/features/home/presentation/cubit/home_cubit.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_header.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_sections.dart';
+import 'package:roadway/src/features/home/presentation/widgets/parked_vehicle_card.dart';
 import 'package:roadway/src/features/location/presentation/cubit/vehicle_location_cubit.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_progress.dart';
@@ -143,6 +144,26 @@ class _HomeViewState extends State<HomeView>
                             flyIn: false,
                             onPressed: _openSearch,
                           ),
+                ),
+              ),
+            ] else if (ParkedVehicleCard.available) ...<Widget>[
+              enter(SectionTitle('Tu ${snapshot.vehicle.model}')),
+              enter(
+                BlocBuilder<VehicleLocationCubit, VehicleLocationState>(
+                  bloc: sl<VehicleLocationCubit>(),
+                  builder:
+                      (BuildContext context, VehicleLocationState location) =>
+                          switch (location) {
+                            VehicleLocated(:final spot) => ParkedVehicleCard(
+                              vehicle: snapshot.vehicle,
+                              spot: spot,
+                            ),
+                            VehicleLocationPending() => ParkedVehicleCard(
+                              vehicle: snapshot.vehicle,
+                            ),
+                            VehicleLocationUnavailable() =>
+                              const SizedBox.shrink(),
+                          },
                 ),
               ),
             ],

@@ -23,7 +23,7 @@ final class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
   final ValueChanged<PlaceCategory> onCategory;
 
   static const double _pill = 60;
-  static const double _strip = 70;
+  static const double _strip = 78;
 
   @override
   double get maxExtent => topInset + 10 + _pill + 8 + _strip + 6;
@@ -71,10 +71,25 @@ final class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        AppGlyphIcon(
-                          category.glyph,
-                          size: 24,
-                          color: palette.ink,
+                        // Each place type in its own color, as on the map.
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: category
+                                .color(palette)
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: AppGlyphIcon(
+                            category.glyph,
+                            size: 24,
+                            color: category.color(palette),
+                            accent: category
+                                .color(palette)
+                                .withValues(alpha: 0.35),
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -174,7 +189,12 @@ class _SearchPill extends StatelessWidget {
           child: Row(
             children: <Widget>[
               const SizedBox(width: 20),
-              AppGlyphIcon(AppGlyph.search, size: 22, color: palette.ink),
+              AppGlyphIcon(
+                AppGlyph.search,
+                size: 22,
+                color: palette.ink,
+                accent: palette.routes.withValues(alpha: 0.4),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -203,12 +223,13 @@ class _SearchPill extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 11, left: 8),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: palette.outline),
+                  color: palette.routes.withValues(alpha: 0.12),
                 ),
                 child: AppGlyphIcon(
                   AppGlyph.routes,
                   size: 18,
-                  color: palette.ink,
+                  color: palette.routes,
+                  accent: palette.routes.withValues(alpha: 0.35),
                 ),
               ),
             ],

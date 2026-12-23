@@ -196,12 +196,14 @@ class _DestinationView extends StatelessWidget {
                     const SizedBox(height: 8),
                     _Fact(
                       glyph: AppGlyph.clock,
+                      tone: (RoadwayPalette p) => p.routes,
                       title: Formatters.duration(destination.drive),
                       detail: 'Manejando, sin contar paradas',
                     ),
                     if (estimate != null) ...<Widget>[
                       _Fact(
                         glyph: AppGlyph.fuel,
+                        tone: (RoadwayPalette p) => p.fuel,
                         title:
                             '${Formatters.integer(estimate!.energy)} '
                             '${vehicle.energy.capacityUnit} · '
@@ -213,6 +215,7 @@ class _DestinationView extends StatelessWidget {
                       ),
                       _Fact(
                         glyph: AppGlyph.gauge,
+                        tone: (RoadwayPalette p) => p.charging,
                         title: estimate!.energyStops == 0
                             ? 'Sin paradas para tanquear'
                             : estimate!.energyStops == 1
@@ -312,7 +315,14 @@ class _CircleButton extends StatelessWidget {
               ),
             ],
           ),
-          child: AppGlyphIcon(glyph, size: 18, color: palette.ink),
+          child: AppGlyphIcon(
+            glyph,
+            size: 18,
+            color: palette.ink,
+            accent: glyph == AppGlyph.heart
+                ? palette.fuel.withValues(alpha: 0.45)
+                : palette.routes.withValues(alpha: 0.35),
+          ),
         ),
       ),
     );
@@ -320,9 +330,17 @@ class _CircleButton extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact({required this.glyph, required this.title, required this.detail});
+  const _Fact({
+    required this.glyph,
+    required this.title,
+    required this.detail,
+    required this.tone,
+  });
 
   final AppGlyph glyph;
+
+  /// The icon's color, by what the fact is about.
+  final Color Function(RoadwayPalette palette) tone;
   final String title;
   final String detail;
 
@@ -335,7 +353,21 @@ class _Fact extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          AppGlyphIcon(glyph, size: 24, color: palette.ink),
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tone(palette).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: AppGlyphIcon(
+              glyph,
+              size: 22,
+              color: tone(palette),
+              accent: tone(palette).withValues(alpha: 0.35),
+            ),
+          ),
           const SizedBox(width: 18),
           Expanded(
             child: Column(

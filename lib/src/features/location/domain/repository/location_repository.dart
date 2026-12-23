@@ -1,4 +1,5 @@
 import 'package:roadway/src/core/geo/map_viewport.dart';
+import 'package:roadway/src/features/location/domain/entity/street_map.dart';
 import 'package:roadway/src/features/location/domain/entity/vehicle_spot.dart';
 
 /// Why the device position is not available.
@@ -15,6 +16,7 @@ abstract interface class LocationRepository {
 
 /// What the map has around a point.
 abstract interface class MapFeaturesRepository {
-  /// Roads, buildings and parking lots within [radius] metres of [point].
-  Future<List<NearbyFeature>> around(GeoPoint point, {double radius = 150});
+  /// Drivable roads, buildings and parking lots within about [radius]
+  /// metres of [point].
+  Future<StreetMap> around(GeoPoint point, {double radius = 120});
 }

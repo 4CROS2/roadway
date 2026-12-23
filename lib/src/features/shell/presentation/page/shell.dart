@@ -7,6 +7,7 @@ import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/constants/images.dart';
 import 'package:roadway/src/features/shell/presentation/cubit/tab_history_cubit.dart';
 import 'package:roadway/src/features/shell/presentation/widgets/roadway_tab_bar.dart';
+import 'package:roadway_icons/roadway_icons.dart';
 import 'package:roadway_native_navigation/roadway_native_navigation.dart';
 
 class Shell extends StatefulWidget {
@@ -120,6 +121,12 @@ class _ShellState extends State<Shell> {
               onItemSelected: _onTab,
               customBuilder: (_, items, selected, onSelected) => RoadwayTabBar(
                 items: items,
+                icons: const <DuotoneIconData?>[
+                  RoadwayIcons.house,
+                  RoadwayIcons.search,
+                  RoadwayIcons.star,
+                  RoadwayIcons.coffee,
+                ],
                 selectedIndex: selected,
                 onSelected: onSelected,
               ),

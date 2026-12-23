@@ -1,5 +1,6 @@
 import 'package:roadway/src/core/geo/geo_polyline.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
+import 'package:roadway/src/features/location/domain/entity/street_map.dart';
 import 'package:roadway/src/features/location/domain/entity/vehicle_spot.dart';
 import 'package:roadway/src/features/location/domain/repository/location_repository.dart';
 import 'package:roadway/src/features/location/domain/usecase/vehicle_spot_resolver.dart';
@@ -29,11 +30,11 @@ class VehicleLocationUsecase {
         continue;
       }
       last = fix;
-      List<NearbyFeature> around;
+      StreetMap around;
       try {
         around = await _features.around(fix.position);
       } on Exception {
-        around = const <NearbyFeature>[];
+        around = StreetMap.empty;
       }
       yield VehicleSpotResolver.resolve(fix, around);
     }

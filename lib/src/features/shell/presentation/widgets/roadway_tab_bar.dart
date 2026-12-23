@@ -1,20 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/widgets/pressable.dart';
+import 'package:roadway_icons/roadway_icons.dart';
 import 'package:roadway_native_navigation/roadway_native_navigation.dart';
 
-/// Roadway's own tab bar, used where the native iOS one is not: a white bar
-/// with a hairline on top, outlined icons that fill in and lift slightly when
-/// selected, and the label always visible.
+/// Roadway's own tab bar, used where the native iOS one is not: a bar on the
+/// surface with a hairline on top, two-tone icons from Roadway's set that take
+/// the accent and lift slightly when selected, and the label always visible.
 class RoadwayTabBar extends StatelessWidget {
   const RoadwayTabBar({
     super.key,
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
+    this.icons = const <DuotoneIconData?>[],
   });
 
   final List<NativeNavigationItem> items;
+
+  /// Two-tone icon per item, by position; items without one use the icon
+  /// matching their [NativeNavigationIcon].
+  final List<DuotoneIconData?> icons;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
@@ -36,6 +42,7 @@ class RoadwayTabBar extends StatelessWidget {
                 Expanded(
                   child: _Tab(
                     item: items[i],
+                    icon: i < icons.length ? icons[i] : null,
                     selected: i == selectedIndex,
                     onPressed: () {
                       if (i != selectedIndex) onSelected(i);
@@ -55,9 +62,11 @@ class _Tab extends StatelessWidget {
     required this.item,
     required this.selected,
     required this.onPressed,
+    this.icon,
   });
 
   final NativeNavigationItem item;
+  final DuotoneIconData? icon;
   final bool selected;
   final VoidCallback onPressed;
 
@@ -88,7 +97,7 @@ class _Tab extends StatelessWidget {
                 ) => FadeTransition(opacity: animation, child: child),
                 child: KeyedSubtree(
                   key: ValueKey<bool>(selected),
-                  child: _icon(color),
+                  child: _icon(palette, color),
                 ),
               ),
             ),
@@ -108,30 +117,27 @@ class _Tab extends StatelessWidget {
     );
   }
 
-  Widget _icon(Color color) {
-    final String? asset = item.iconAsset;
-    if (asset != null) {
-      return ImageIcon(AssetImage(asset), size: 24, color: color);
-    }
-    final NativeNavigationIcon icon = item.icon ?? NativeNavigationIcon.home;
-    final (IconData outlined, IconData filled) = switch (icon) {
-      NativeNavigationIcon.home => (Icons.home_outlined, Icons.home_rounded),
-      NativeNavigationIcon.search => (Icons.search, Icons.search),
-      NativeNavigationIcon.favorites => (
-        Icons.star_border_rounded,
-        Icons.star_rounded,
-      ),
-      NativeNavigationIcon.profile => (
-        Icons.person_outline_rounded,
-        Icons.person_rounded,
-      ),
-      NativeNavigationIcon.add => (Icons.add_circle_outline, Icons.add_circle),
-      NativeNavigationIcon.chart => (
-        Icons.bar_chart_outlined,
-        Icons.bar_chart_rounded,
-      ),
-      NativeNavigationIcon.group => (Icons.group_outlined, Icons.group_rounded),
-    };
-    return Icon(selected ? filled : outlined, size: 24, color: color);
+  Widget _icon(RoadwayPalette palette, Color color) {
+    final DuotoneIconData glyph =
+        icon ??
+        switch (item.icon ?? NativeNavigationIcon.home) {
+          NativeNavigationIcon.home => RoadwayIcons.house,
+          NativeNavigationIcon.search => RoadwayIcons.search,
+          NativeNavigationIcon.favorites => RoadwayIcons.star,
+          NativeNavigationIcon.profile => RoadwayIcons.user,
+          NativeNavigationIcon.add => RoadwayIcons.plus,
+          NativeNavigationIcon.chart => RoadwayIcons.gauge,
+          NativeNavigationIcon.group => RoadwayIcons.userCircle,
+        };
+    return DuotoneIcon(
+      glyph,
+      size: 25,
+      color: color,
+      // The fill carries the accent when selected; at rest it is a faint
+      // shade of the outline.
+      secondaryColor: selected
+          ? palette.routes.withValues(alpha: 0.35)
+          : palette.inkMuted.withValues(alpha: 0.16),
+    );
   }
 }
