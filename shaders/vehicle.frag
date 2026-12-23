@@ -51,23 +51,34 @@ float sdCylinderZ(vec3 p, float r, float halfWidth) {
   return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
 }
 
-// Side profile of the body, from the uniforms.
+// One edge (from b to a) of the polygon distance: keeps the nearest squared
+// distance in d and flips the inside sign s on each crossing.
+void profileEdge(vec2 p, vec2 a, vec2 b, inout float d, inout float s) {
+  vec2 e = b - a;
+  vec2 w = p - a;
+  vec2 q = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+  d = min(d, dot(q, q));
+  bvec3 c = bvec3(p.y >= a.y, p.y < b.y, e.x * w.y > e.y * w.x);
+  if (all(c) || all(not(c))) s = -s;
+}
+
+// Side profile of the body, from the uniforms. Written edge by edge: SkSL,
+// which Android falls back to without Impeller, has no array initializers.
 float sdProfile(vec2 p) {
-  vec2 v[12] = vec2[12](
-    uP0.xy, uP0.zw, uP1.xy, uP1.zw, uP2.xy, uP2.zw,
-    uP3.xy, uP3.zw, uP4.xy, uP4.zw, uP5.xy, uP5.zw
-  );
-  float d = dot(p - v[0], p - v[0]);
+  float d = dot(p - uP0.xy, p - uP0.xy);
   float s = 1.0;
-  for (int i = 0; i < 12; i++) {
-    int j = i == 0 ? 11 : i - 1;
-    vec2 e = v[j] - v[i];
-    vec2 w = p - v[i];
-    vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
-    d = min(d, dot(b, b));
-    bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
-    if (all(c) || all(not(c))) s = -s;
-  }
+  profileEdge(p, uP0.xy, uP5.zw, d, s);
+  profileEdge(p, uP0.zw, uP0.xy, d, s);
+  profileEdge(p, uP1.xy, uP0.zw, d, s);
+  profileEdge(p, uP1.zw, uP1.xy, d, s);
+  profileEdge(p, uP2.xy, uP1.zw, d, s);
+  profileEdge(p, uP2.zw, uP2.xy, d, s);
+  profileEdge(p, uP3.xy, uP2.zw, d, s);
+  profileEdge(p, uP3.zw, uP3.xy, d, s);
+  profileEdge(p, uP4.xy, uP3.zw, d, s);
+  profileEdge(p, uP4.zw, uP4.xy, d, s);
+  profileEdge(p, uP5.xy, uP4.zw, d, s);
+  profileEdge(p, uP5.zw, uP5.xy, d, s);
   return s * sqrt(d);
 }
 

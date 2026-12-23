@@ -59,6 +59,14 @@ abstract final class Formatters {
     return '$symbol$value';
   }
 
+  /// "45 min", "5 h", "5 h 30 min".
+  static String duration(Duration value) {
+    final int hours = value.inHours;
+    final int minutes = value.inMinutes.remainder(60);
+    if (hours == 0) return '$minutes min';
+    return minutes == 0 ? '$hours h' : '$hours h $minutes min';
+  }
+
   static String percent(double fraction) => '${(fraction * 100).round()} %';
 
   /// "18–22 dic", or "28 nov – 2 dic" across months.

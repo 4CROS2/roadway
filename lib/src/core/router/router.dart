@@ -24,7 +24,11 @@ class AppRouter {
       StatefulShellRoute.indexedStack(
         key: shellNavigatorKey,
         parentNavigatorKey: navigatorKey,
-        builder: (_, _, navigationShell) => Shell(child: navigationShell),
+        builder: (_, GoRouterState state, navigationShell) => Shell(
+          // Detail screens pushed inside a tab cover the tab bar.
+          showBar: state.uri.pathSegments.length <= 1,
+          child: navigationShell,
+        ),
         branches: ShellBranches.routes,
       ),
       ...Branches.routes,

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:roadway/src/core/entities/measures.dart';
+import 'package:roadway/src/core/entities/photo.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 
 /// Why the traveller stops. Refuel and recharge drive the plan; the rest are
@@ -49,6 +50,7 @@ final class Trip extends Equatable {
     required this.travelled,
     required this.estimatedCost,
     this.fuelLevel,
+    this.cover,
   });
 
   final String id;
@@ -66,6 +68,9 @@ final class Trip extends Equatable {
 
   /// 0..1 tank or battery level, known while the trip is active.
   final double? fuelLevel;
+
+  /// A photo of the destination.
+  final Photo? cover;
 
   String get title => '$origin → $destination';
   double get progress => travelled.fractionOf(length);
@@ -93,5 +98,6 @@ final class Trip extends Equatable {
     travelled,
     estimatedCost,
     fuelLevel,
+    cover,
   ];
 }

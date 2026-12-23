@@ -17,7 +17,12 @@ enum AppGlyph {
   wallet(Icons.account_balance_wallet_outlined, CupertinoIcons.creditcard),
   calendar(Icons.calendar_today_outlined, CupertinoIcons.calendar),
   menu(Icons.menu, CupertinoIcons.line_horizontal_3),
-  chevron(Icons.chevron_right, CupertinoIcons.chevron_right);
+  chevron(Icons.chevron_right, CupertinoIcons.chevron_right),
+  back(Icons.arrow_back, CupertinoIcons.chevron_left),
+  heart(Icons.favorite_border, CupertinoIcons.heart),
+  heartFilled(Icons.favorite, CupertinoIcons.heart_fill),
+  share(Icons.share_outlined, CupertinoIcons.share),
+  clock(Icons.schedule, CupertinoIcons.time);
 
   const AppGlyph(this.material, this.cupertino);
 

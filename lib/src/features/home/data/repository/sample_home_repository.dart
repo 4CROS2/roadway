@@ -2,6 +2,8 @@ import 'package:roadway/src/core/entities/measures.dart';
 import 'package:roadway/src/core/geo/geo_polyline.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/core/geo/polyline_codec.dart';
+import 'package:roadway/src/features/destination/domain/entity/destination.dart';
+import 'package:roadway/src/features/home/data/repository/sample_photos.dart';
 import 'package:roadway/src/features/home/data/repository/sample_routes.dart';
 import 'package:roadway/src/features/home/domain/entity/home_snapshot.dart';
 import 'package:roadway/src/features/home/domain/repository/home_repository.dart';
@@ -25,6 +27,10 @@ final class SampleHomeRepository implements HomeRepository {
       vehicle: _vehicle,
       activeTrip: withActiveTrip ? _coast : null,
       recentTrips: <Trip>[_boyaca, _guatape],
+      home: 'Medellín',
+      inspiration: _inspiration,
+      // About COP 16.000 per gallon of regular gasoline.
+      energyPrice: Money.units(4230, 'COP', fractionDigits: 0),
     );
   }
 
@@ -95,11 +101,13 @@ final class SampleHomeRepository implements HomeRepository {
       travelled: Kilometers(travelled),
       estimatedCost: Money.units(318400, 'COP', fractionDigits: 0),
       fuelLevel: 0.26,
+      cover: SamplePhotos.cartagena,
     );
   }
 
   static final Trip _boyaca = Trip(
     id: 'sample-boyaca',
+    cover: SamplePhotos.villaDeLeyva,
     origin: 'Bogotá',
     destination: 'Villa de Leyva',
     startsOn: DateTime(2026, 11, 7),
@@ -119,6 +127,7 @@ final class SampleHomeRepository implements HomeRepository {
 
   static final Trip _guatape = Trip(
     id: 'sample-guatape',
+    cover: SamplePhotos.guatape,
     origin: 'Medellín',
     destination: 'Guatapé',
     startsOn: DateTime(2026, 10, 17),
@@ -134,4 +143,49 @@ final class SampleHomeRepository implements HomeRepository {
     travelled: const Kilometers(86),
     estimatedCost: Money.units(64500, 'COP', fractionDigits: 0),
   );
+
+  /// Road distances and times from Medellín, rounded.
+  static const List<Destination> _inspiration = <Destination>[
+    Destination(
+      id: 'salento',
+      name: 'Salento',
+      region: 'Quindío',
+      position: GeoPoint(4.6370, -75.5700),
+      photo: SamplePhotos.salento,
+      distance: Kilometers(262),
+      drive: Duration(hours: 5, minutes: 30),
+      summary: 'Pueblo cafetero a la entrada del valle de Cocora y sus palmas de cera.',
+    ),
+    Destination(
+      id: 'guatape',
+      name: 'Guatapé',
+      region: 'Antioquia',
+      position: GeoPoint(6.2330, -75.1580),
+      photo: SamplePhotos.guatape,
+      distance: Kilometers(79),
+      drive: Duration(hours: 1, minutes: 50),
+      summary: 'El embalse de El Peñol, zócalos de colores y la Piedra.',
+    ),
+    Destination(
+      id: 'tayrona',
+      name: 'Parque Tayrona',
+      region: 'Magdalena',
+      position: GeoPoint(11.3060, -74.0280),
+      photo: SamplePhotos.tayrona,
+      distance: Kilometers(873),
+      drive: Duration(hours: 14, minutes: 40),
+      summary:
+          'Playas entre la sierra y el mar Caribe, al oriente de Santa Marta.',
+    ),
+    Destination(
+      id: 'villa-de-leyva',
+      name: 'Villa de Leyva',
+      region: 'Boyacá',
+      position: GeoPoint(5.6330, -73.5250),
+      photo: SamplePhotos.villaDeLeyva,
+      distance: Kilometers(468),
+      drive: Duration(hours: 9, minutes: 10),
+      summary: 'Plaza empedrada, casas coloniales blancas y desierto de la Candelaria.',
+    ),
+  ];
 }

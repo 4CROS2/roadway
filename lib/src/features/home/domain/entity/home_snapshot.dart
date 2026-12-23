@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:roadway/src/core/entities/measures.dart';
+import 'package:roadway/src/features/destination/domain/entity/destination.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
 
@@ -11,6 +13,9 @@ final class HomeSnapshot extends Equatable {
     required this.travellerName,
     required this.vehicle,
     required this.recentTrips,
+    required this.home,
+    required this.inspiration,
+    required this.energyPrice,
     this.activeTrip,
     this.categories = PlaceCategory.values,
   });
@@ -21,6 +26,15 @@ final class HomeSnapshot extends Equatable {
   final List<Trip> recentTrips;
   final List<PlaceCategory> categories;
 
+  /// Where the traveller usually leaves from.
+  final String home;
+
+  /// Places to drive to next, measured from [home].
+  final List<Destination> inspiration;
+
+  /// Local price of a litre (or kWh) of the vehicle's energy.
+  final Money energyPrice;
+
   @override
   List<Object?> get props => <Object?>[
     travellerName,
@@ -28,5 +42,8 @@ final class HomeSnapshot extends Equatable {
     activeTrip,
     recentTrips,
     categories,
+    home,
+    inspiration,
+    energyPrice,
   ];
 }

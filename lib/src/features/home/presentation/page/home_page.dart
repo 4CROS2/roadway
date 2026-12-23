@@ -3,15 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
-import 'package:roadway/src/core/ui/widgets/quick_action_row.dart';
-import 'package:roadway/src/core/ui/widgets/section_header.dart';
-import 'package:roadway/src/core/ui/widgets/snap_carousel.dart';
 import 'package:roadway/src/core/ui/widgets/staggered_entrance.dart';
+import 'package:roadway/src/features/destination/domain/entity/destination.dart';
 import 'package:roadway/src/features/home/domain/entity/home_snapshot.dart';
 import 'package:roadway/src/features/home/presentation/cubit/home_cubit.dart';
-import 'package:roadway/src/features/home/presentation/widgets/home_cards.dart';
-import 'package:roadway/src/features/home/presentation/widgets/home_hero.dart';
-import 'package:roadway/src/features/home/presentation/widgets/home_labels.dart';
+import 'package:roadway/src/features/home/presentation/widgets/home_header.dart';
+import 'package:roadway/src/features/home/presentation/widgets/home_sections.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_progress.dart';
 
@@ -53,32 +50,20 @@ class HomeView extends StatefulWidget {
   State<HomeView> createState() => _HomeViewState();
 }
 
-/// Holds only what needs a ticker or a scroll position: the intro animation
-/// and the parallax. Whether the intro plays is state, read from and reported
-/// to [HomeCubit].
+/// Holds only what needs a ticker: the entrance. Whether it plays is state,
+/// read from and reported to [HomeCubit].
 class _HomeViewState extends State<HomeView>
     with SingleTickerProviderStateMixin {
-  /// The screen's one authored moment: sections rise in, the travelled route
-  /// draws itself and the progress fills.
+  /// The screen's one authored moment: sections settle in from below, one
+  /// after another, and the travelled route draws itself.
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1500),
+    duration: const Duration(milliseconds: 1100),
   );
   late final Animation<double> _route = CurvedAnimation(
     parent: _intro,
-    curve: const Interval(0.15, 1, curve: Curves.easeOutExpo),
+    curve: const Interval(0.2, 1, curve: Curves.easeOutExpo),
   );
-
-  final ScrollController _scrollController = ScrollController();
-  final ValueNotifier<double> _scroll = ValueNotifier<double>(0);
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(
-      () => _scroll.value = _scrollController.offset,
-    );
-  }
 
   @override
   void didChangeDependencies() {
@@ -97,71 +82,91 @@ class _HomeViewState extends State<HomeView>
   @override
   void dispose() {
     _intro.dispose();
-    _scrollController.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
   void _openSearch() => context.go('/search');
 
+  void _openDestination(Destination destination) =>
+      context.go('/home/destination/${destination.id}');
+
   @override
   Widget build(BuildContext context) {
     final HomeSnapshot snapshot = widget.state.snapshot;
     final TripProgress? progress = widget.state.progress;
-    final RoadwayPalette palette = context.palette;
-    final double bottomInset = MediaQuery.paddingOf(context).bottom;
+    final MediaQueryData media = MediaQuery.of(context);
+    final double cardWidth = (media.size.width - 48) * 0.72;
     int order = 0;
     Widget enter(Widget child) =>
         StaggeredEntrance(animation: _intro, index: order++, child: child);
 
     return CustomScrollView(
-      controller: _scrollController,
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       slivers: <Widget>[
-        SliverToBoxAdapter(
-          child: HomeHero(
-            travellerName: snapshot.travellerName,
-            vehicle: snapshot.vehicle,
-            progress: progress,
-            scroll: _scroll,
-            reveal: _route,
-            flyIn:
-                !widget.state.introPlayed &&
-                !MediaQuery.disableAnimationsOf(context),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: HomeHeaderDelegate(
+            topInset: media.padding.top,
+            vehicleName: snapshot.vehicle.model,
+            categories: snapshot.categories,
             onSearch: _openSearch,
+            onCategory: (_) => _openSearch(),
           ),
         ),
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(20, 28, 20, bottomInset + 32),
-          sliver: SliverList.list(
-            children: <Widget>[
+        SliverList.list(
+          children: <Widget>[
+            if (progress != null) ...<Widget>[
+              enter(const SectionTitle('Tu viaje en curso')),
               enter(
-                QuickActionRow<PlaceCategory>(
-                  items: snapshot.categories,
-                  label: (PlaceCategory category) => category.label,
-                  glyph: (PlaceCategory category) => category.glyph,
-                  color: (PlaceCategory category) => category.color(palette),
-                  onSelected: (_) => _openSearch(),
+                ActiveTripCard(
+                  progress: progress,
+                  vehicle: snapshot.vehicle,
+                  reveal: _route,
+                  flyIn: !widget.state.introPlayed && !media.disableAnimations,
+                  onPressed: _openSearch,
                 ),
               ),
-              if (progress != null) ...<Widget>[
-                enter(const SectionHeader(title: 'Viaje en curso')),
-                enter(ActiveTripCard(progress: progress, reveal: _route)),
-              ],
-              enter(const SectionHeader(title: 'Tu vehículo')),
-              enter(VehicleCard(vehicle: snapshot.vehicle)),
-              if (snapshot.recentTrips.isNotEmpty) ...<Widget>[
-                enter(const SectionHeader(title: 'Viajes recientes')),
-                enter(
-                  SnapCarousel<Trip>(
-                    items: snapshot.recentTrips,
-                    height: 206,
-                    itemBuilder: (BuildContext context, Trip trip) =>
-                        RecentTripCard(trip: trip),
-                  ),
-                ),
-              ],
             ],
-          ),
+            enter(
+              SectionTitle(
+                'Escapadas desde ${snapshot.home}',
+                subtitle:
+                    'Lo que cuesta llegar en tu ${snapshot.vehicle.model}',
+              ),
+            ),
+            enter(
+              SizedBox(
+                height: cardWidth + 92,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  itemCount: snapshot.inspiration.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 16),
+                  itemBuilder: (BuildContext context, int index) {
+                    final Destination destination = snapshot.inspiration[index];
+                    return DestinationCard(
+                      destination: destination,
+                      estimate: widget.state.estimates[destination.id],
+                      energy: snapshot.vehicle.energy,
+                      width: cardWidth,
+                      onPressed: () => _openDestination(destination),
+                    );
+                  },
+                ),
+              ),
+            ),
+            if (snapshot.recentTrips.isNotEmpty) ...<Widget>[
+              enter(const SectionTitle('Tus viajes')),
+              for (final Trip trip in snapshot.recentTrips)
+                enter(TripRow(trip: trip, onPressed: _openSearch)),
+            ],
+            enter(const SectionTitle('Tu vehículo')),
+            enter(VehicleSummary(vehicle: snapshot.vehicle)),
+            SizedBox(height: media.padding.bottom + 120),
+          ],
         ),
       ],
     );

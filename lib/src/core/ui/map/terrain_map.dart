@@ -221,11 +221,16 @@ class _TerrainMapState extends State<TerrainMap> {
     }
     _styleReady = true;
 
-    if (widget.flyIn && mounted) {
+    if (!mounted) return;
+    if (widget.flyIn) {
       await map.flyTo(
         widget.camera.toOptions(),
         MapAnimationOptions(duration: 2600),
       );
+    } else {
+      // A camera set before the style loads can be dropped (the map then
+      // shows flat, from above); set it again now that the map is ready.
+      await map.setCamera(widget.camera.toOptions());
     }
   }
 

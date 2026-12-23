@@ -25,12 +25,12 @@ class RoadwayPalette extends ThemeExtension<RoadwayPalette> {
   });
 
   static const RoadwayPalette light = RoadwayPalette(
-    background: Color(0xFFF2F4F8),
+    background: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF0E1525),
-    inkMuted: Color(0xFF5D6779),
-    outline: Color(0xFFE3E7EE),
-    shadow: Color(0xFF14213D),
+    ink: Color(0xFF1C1F24),
+    inkMuted: Color(0xFF6A6F78),
+    outline: Color(0xFFE6E7EA),
+    shadow: Color(0xFF000000),
     glass: Color(0xFF141C28),
     terrainLow: Color(0xFFDCE8D2),
     terrainHigh: Color(0xFFC9D3B4),
