@@ -10,8 +10,10 @@ class DarkTheme {
       brightness: .dark,
       fontFamily: AppConstants.primaryFont,
       scaffoldBackgroundColor: remoteColors.scaffoldBackgroundColor,
+      canvasColor: palette.background,
       colorScheme: ColorScheme.dark(
         primary: remoteColors.primaryColor,
+        surface: palette.surface,
         onSurface: palette.ink,
         onSurfaceVariant: palette.inkMuted,
         outlineVariant: palette.outline,

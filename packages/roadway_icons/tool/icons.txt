@@ -1,0 +1,55 @@
+# Roadway duotone icon manifest.
+# Format: <dartName> <phosphorName>
+# ORDER IS THE CODEPOINT CONTRACT: icon at index i gets primary U+E000+2i and
+# secondary U+E000+2i+1. Only append new lines at the end; never reorder or
+# delete (replace a retired icon's line with a different icon only on purpose).
+house house
+search magnifying-glass
+star star
+heart heart
+user user
+userCircle user-circle
+route path
+map map-trifold
+bed bed
+gasPump gas-pump
+lightning lightning
+chargingStation charging-station
+mapPin map-pin
+car car
+carProfile car-profile
+gauge gauge
+wallet wallet
+calendar calendar-blank
+clock clock
+share share-network
+export export
+arrowLeft arrow-left
+caretRight caret-right
+caretLeft caret-left
+close x
+check check
+plus plus
+signIn sign-in
+signOut sign-out
+envelope envelope-simple
+lock lock-simple
+eye eye
+eyeSlash eye-slash
+appleLogo apple-logo
+googleLogo google-logo
+steeringWheel steering-wheel
+palette palette
+coffee coffee
+gear gear
+bell bell
+flag flag
+forkKnife fork-knife
+navigationArrow navigation-arrow
+crosshair crosshair
+compass compass
+mountains mountains
+sun sun
+moon moon
+warningCircle warning-circle
+info info

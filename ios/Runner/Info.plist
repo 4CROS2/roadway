@@ -2,6 +2,24 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>GIDClientID</key>
+	<string>492248230280-5fq4eu6v7lenoejhn01chubsjv9qmb9p.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>492248230280-i6up5ahjcrdua09ro04e4lcchn24kqn4.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Google Sign-In returns here: the reversed iOS client ID. -->
+				<string>com.googleusercontent.apps.492248230280-5fq4eu6v7lenoejhn01chubsjv9qmb9p</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Roadway muestra tu vehículo en el mapa donde estás, sobre la vía o el parqueadero más cercano.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

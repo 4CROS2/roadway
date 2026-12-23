@@ -42,13 +42,14 @@ class RoadwayPalette extends ThemeExtension<RoadwayPalette> {
     elevation: 1,
   );
 
-  /// First pass of the dark rendition; light mode is the reviewed one.
+  /// The default rendition. A deep blue-grey instead of black, and ink just
+  /// short of white, so text does not glow against the background.
   static const RoadwayPalette dark = RoadwayPalette(
-    background: Color(0xFF0B0F17),
-    surface: Color(0xFF151B26),
-    ink: Color(0xFFF2F4F8),
-    inkMuted: Color(0xFF9AA4B5),
-    outline: Color(0xFF263040),
+    background: Color(0xFF12161D),
+    surface: Color(0xFF1B2029),
+    ink: Color(0xFFE8EBF0),
+    inkMuted: Color(0xFF9AA3B2),
+    outline: Color(0xFF2B323E),
     shadow: Color(0xFF000000),
     glass: Color(0xFF070A10),
     terrainLow: Color(0xFF17201A),

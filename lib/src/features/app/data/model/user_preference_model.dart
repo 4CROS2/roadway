@@ -9,15 +9,16 @@ class UserPreferenceModel extends UserPreference {
     required super.languageCode,
   });
 
+  // Dark by default: the white canvas tired travellers' eyes.
   factory UserPreferenceModel.empty() => UserPreferenceModel(
-        themeMode: ThemeMode.system,
+        themeMode: ThemeMode.dark,
         notificationsEnabled: true,
         languageCode: 'en',
       );
 
   factory UserPreferenceModel.fromJson({required Json json}) {
     return UserPreferenceModel(
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.dark,
       notificationsEnabled: json['notificationsEnabled'] as bool,
       languageCode: json['languageCode'] as String,
     );

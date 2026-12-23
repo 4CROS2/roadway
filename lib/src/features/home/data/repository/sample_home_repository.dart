@@ -34,15 +34,16 @@ final class SampleHomeRepository implements HomeRepository {
     );
   }
 
+  /// Nissan Qashqai 1.3 DIG-T mild hybrid: 55 L tank, about 6,4 L/100 km.
   static const Vehicle _vehicle = Vehicle(
-    make: 'Toyota',
-    model: 'Corolla Cross',
-    year: 2027,
+    make: 'Nissan',
+    model: 'Qashqai',
+    year: 2022,
     energy: EnergySource.gasoline,
-    range: Kilometers(650),
-    capacity: 47,
-    efficiency: 13.8,
-    paintArgb: 0xFF24477F,
+    range: Kilometers(860),
+    capacity: 55,
+    efficiency: 15.6,
+    paintArgb: 0xFF1D3F8F,
   );
 
   static final Trip _coast = _onRoute(

@@ -8,11 +8,13 @@ import 'package:roadway/src/core/ui/widgets/pressable.dart';
 import 'package:roadway/src/core/ui/widgets/progress_track.dart';
 import 'package:roadway/src/features/destination/domain/entity/destination.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_labels.dart';
+import 'package:roadway/src/features/location/domain/entity/vehicle_spot.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_estimate.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_progress.dart';
 import 'package:roadway/src/features/trip/presentation/widgets/trip_map.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
+import 'package:roadway/src/features/vehicle/presentation/model/vehicle_models.dart';
 import 'package:roadway/src/features/vehicle/presentation/model/vehicle_silhouette.dart';
 import 'package:roadway/src/features/vehicle/presentation/widgets/vehicle_model_view.dart';
 
@@ -65,10 +67,14 @@ class ActiveTripCard extends StatelessWidget {
     required this.reveal,
     required this.flyIn,
     required this.onPressed,
+    this.spot,
   });
 
   final TripProgress progress;
   final Vehicle vehicle;
+
+  /// The vehicle's live spot, when the device shares its location.
+  final VehicleSpot? spot;
   final Animation<double> reveal;
   final bool flyIn;
   final VoidCallback onPressed;
@@ -99,9 +105,9 @@ class ActiveTripCard extends StatelessWidget {
                     TripMap(
                       progress: progress,
                       vehicle: vehicle,
+                      spot: spot,
                       reveal: reveal,
                       flyIn: flyIn,
-                      zoom: 16.3,
                     ),
                     Positioned(
                       left: 14,
@@ -423,6 +429,7 @@ class VehicleSummary extends StatelessWidget {
     final RoadwayPalette palette = context.palette;
     final TextTheme text = context.textTheme;
     final bool electric = vehicle.energy == EnergySource.electric;
+    final VehicleModelAsset? model = VehicleModels.of(vehicle);
 
     Widget figure(String value, String label) => Expanded(
       child: Column(
@@ -472,6 +479,7 @@ class VehicleSummary extends StatelessWidget {
                 child: VehicleModelView(
                   paint: Color(vehicle.paintArgb),
                   silhouette: VehicleSilhouettes.of(vehicle),
+                  mesh: model == null ? null : VehicleModels.preview(model),
                   semanticLabel: '${vehicle.name} en 3D, desliza para girarlo',
                   initialYaw: 0.7,
                   pitch: 0.16,
@@ -496,6 +504,14 @@ class VehicleSummary extends StatelessWidget {
                   ),
                 ],
               ),
+              if (model != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    model.credit,
+                    style: text.labelSmall!.copyWith(color: palette.inkMuted),
+                  ),
+                ),
             ],
           ),
         ),

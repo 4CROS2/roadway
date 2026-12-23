@@ -9,7 +9,7 @@ class UserPreference extends Equatable {
   });
 
   const UserPreference.empty()
-    : themeMode = .light,
+    : themeMode = .dark,
       notificationsEnabled = true,
       languageCode = 'es';
 

@@ -9,6 +9,7 @@ import 'package:roadway/src/features/home/domain/entity/home_snapshot.dart';
 import 'package:roadway/src/features/home/presentation/cubit/home_cubit.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_header.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_sections.dart';
+import 'package:roadway/src/features/location/presentation/cubit/vehicle_location_cubit.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_progress.dart';
 
@@ -66,6 +67,13 @@ class _HomeViewState extends State<HomeView>
   );
 
   @override
+  void initState() {
+    super.initState();
+    // The car on the map follows the device; asks for permission once.
+    sl<VehicleLocationCubit>().start();
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_intro.isAnimating || _intro.isCompleted) return;
@@ -120,12 +128,21 @@ class _HomeViewState extends State<HomeView>
             if (progress != null) ...<Widget>[
               enter(const SectionTitle('Tu viaje en curso')),
               enter(
-                ActiveTripCard(
-                  progress: progress,
-                  vehicle: snapshot.vehicle,
-                  reveal: _route,
-                  flyIn: !widget.state.introPlayed && !media.disableAnimations,
-                  onPressed: _openSearch,
+                BlocBuilder<VehicleLocationCubit, VehicleLocationState>(
+                  bloc: sl<VehicleLocationCubit>(),
+                  builder:
+                      (BuildContext context, VehicleLocationState location) =>
+                          ActiveTripCard(
+                            progress: progress,
+                            vehicle: snapshot.vehicle,
+                            spot: switch (location) {
+                              VehicleLocated(:final spot) => spot,
+                              _ => null,
+                            },
+                            reveal: _route,
+                            flyIn: false,
+                            onPressed: _openSearch,
+                          ),
                 ),
               ),
             ],

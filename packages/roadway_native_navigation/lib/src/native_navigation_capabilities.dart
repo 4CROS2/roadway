@@ -1,51 +1,29 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
-import 'messages.g.dart';
+import 'navigation_bridge.dart';
 
 /// Native design capabilities of the current device.
-///
-/// Queried once from the platform and cached for the lifetime of the app.
 @immutable
 class NativeNavigationCapabilities {
-  const NativeNavigationCapabilities({
-    this.supportsLiquidGlass = false,
-    this.supportsMaterial3Expressive = false,
-  });
+  const NativeNavigationCapabilities({this.supportsLiquidGlass = false});
 
   /// Whether the native iOS tab bar renders with Liquid Glass: iOS 26+, built
   /// with the iOS 26 SDK and without `UIDesignRequiresCompatibility` enabled.
   final bool supportsLiquidGlass;
 
-  /// Whether the native Android navigation bar uses Material 3 Expressive:
-  /// Android 16 (API 36) or later.
-  final bool supportsMaterial3Expressive;
+  static NativeNavigationCapabilities? _current;
 
-  static Future<NativeNavigationCapabilities>? _current;
+  /// The device's capabilities, read synchronously from the platform over
+  /// FFI on first use and cached. Platforms without a native bar report none.
+  static NativeNavigationCapabilities get current =>
+      _current ??= defaultTargetPlatform == TargetPlatform.iOS && !kIsWeb
+      ? NativeNavigationCapabilities(
+          supportsLiquidGlass: NavigationBridge.supportsLiquidGlass(),
+        )
+      : const NativeNavigationCapabilities();
 
-  /// Returns the cached capabilities, querying the platform on first use.
-  ///
-  /// Resolves to no capabilities when the platform cannot answer.
-  static Future<NativeNavigationCapabilities> current() {
-    return _current ??= _load();
-  }
-
-  /// Clears the cached capabilities so the next [current] call queries again.
+  /// Overrides or clears the cached capabilities, for tests.
   @visibleForTesting
-  static void debugReset() => _current = null;
-
-  static Future<NativeNavigationCapabilities> _load() async {
-    try {
-      final NavigationCapabilities values =
-          await NavigationCapabilitiesHostApi().getCapabilities();
-      return NativeNavigationCapabilities(
-        supportsLiquidGlass: values.liquidGlass,
-        supportsMaterial3Expressive: values.material3Expressive,
-      );
-    } on PlatformException {
-      return const NativeNavigationCapabilities();
-    } on MissingPluginException {
-      return const NativeNavigationCapabilities();
-    }
-  }
+  static set debugCurrent(NativeNavigationCapabilities? value) =>
+      _current = value;
 }

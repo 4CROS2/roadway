@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+pubspec.lock
+test/failures/
+
+# Phosphor SVGs: downloaded by tool/build_font.sh when needed.
+tool/svg/

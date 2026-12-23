@@ -73,7 +73,8 @@ class TerrainMap extends StatefulWidget {
     this.overlays = const <MapOverlay>[],
     this.model,
     this.styleUri = MapboxStyles.STANDARD,
-    this.exaggeration = 1.5,
+    this.exaggeration = 1,
+    this.buildings3d = true,
     this.flyIn = false,
     this.ornamentMargin = const EdgeInsets.all(8),
   });
@@ -87,6 +88,10 @@ class TerrainMap extends StatefulWidget {
 
   /// Vertical scale of the terrain.
   final double exaggeration;
+
+  /// Extruded buildings and other 3D objects of the Standard style. Off, the
+  /// map shows flat footprints, so nothing hides what stands among them.
+  final bool buildings3d;
   final bool flyIn;
 
   /// Distance of the Mapbox logo and attribution from the bottom-left corner,
@@ -180,14 +185,12 @@ class _TerrainMapState extends State<TerrainMap> {
       LineLayer(
         id: 'roadway-casing',
         sourceId: _linesSource,
+        // Above the roads, below buildings, 3D models and labels.
+        slot: 'middle',
         lineCapExpression: const <Object>['literal', 'round'],
         lineJoinExpression: const <Object>['literal', 'round'],
         lineColorExpression: const <Object>['get', 'casing'],
-        lineWidthExpression: const <Object>[
-          '+',
-          <Object>['get', 'width'],
-          4,
-        ],
+        lineWidthExpression: _widthByZoom(extra: 2),
         lineEmissiveStrength: 1,
       ),
     );
@@ -195,10 +198,11 @@ class _TerrainMapState extends State<TerrainMap> {
       LineLayer(
         id: 'roadway-lines',
         sourceId: _linesSource,
+        slot: 'middle',
         lineCapExpression: const <Object>['literal', 'round'],
         lineJoinExpression: const <Object>['literal', 'round'],
         lineColorExpression: const <Object>['get', 'color'],
-        lineWidthExpression: const <Object>['get', 'width'],
+        lineWidthExpression: _widthByZoom(),
         lineEmissiveStrength: 1,
       ),
     );
@@ -206,6 +210,7 @@ class _TerrainMapState extends State<TerrainMap> {
       CircleLayer(
         id: 'roadway-points',
         sourceId: _pointsSource,
+        slot: 'middle',
         circleColorExpression: const <Object>['get', 'color'],
         circleRadiusExpression: const <Object>['get', 'radius'],
         circleStrokeColorExpression: const <Object>['get', 'ring'],
@@ -219,6 +224,8 @@ class _TerrainMapState extends State<TerrainMap> {
     } on Object catch (error) {
       debugPrint('TerrainMap: the 3D model could not be added: $error');
     }
+    if (!widget.buildings3d) await _setBuildings3d(style, false);
+    await _setLightPreset(style);
     _styleReady = true;
 
     if (!mounted) return;
@@ -240,27 +247,17 @@ class _TerrainMapState extends State<TerrainMap> {
     final Uri uri = await model.uri;
     await style.addStyleModel('roadway-model', uri.toString());
     await style.addSource(
-      GeoJsonSource(
-        id: 'roadway-model-source',
-        data: jsonEncode(<String, Object>{
-          'type': 'Feature',
-          'properties': <String, Object>{},
-          'geometry': <String, Object>{
-            'type': 'Point',
-            'coordinates': <double>[
-              model.position.longitude,
-              model.position.latitude,
-            ],
-          },
-        }),
-      ),
+      GeoJsonSource(id: 'roadway-model-source', data: _modelJson(model)),
     );
     await style.addLayer(
       ModelLayer(
         id: 'roadway-model',
         sourceId: 'roadway-model-source',
         modelId: 'roadway-model',
-        modelType: ModelType.COMMON_3D,
+        // Drawn over buildings (still hidden by terrain), like a location
+        // indicator: in a dense block the car would otherwise vanish behind
+        // them.
+        modelType: ModelType.LOCATION_INDICATOR,
         modelScale: <double>[model.scale, model.scale, model.scale],
         // The model's front is +x (east); Mapbox turns it clockwise by z.
         modelRotation: <double>[0, 0, model.bearing - 90],
@@ -280,7 +277,111 @@ class _TerrainMapState extends State<TerrainMap> {
       map.setStyleSourceProperty(_linesSource, 'data', _linesJson());
       map.setStyleSourceProperty(_pointsSource, 'data', _pointsJson());
     }
+    if (oldWidget.buildings3d != widget.buildings3d) {
+      _setBuildings3d(map, widget.buildings3d);
+    }
+    final MapModel? model = widget.model;
+    final MapModel? previous = oldWidget.model;
+    if (model != null && previous != null) {
+      if (model.position != previous.position) {
+        map.setStyleSourceProperty(
+          'roadway-model-source',
+          'data',
+          _modelJson(model),
+        );
+      }
+      if (model.bearing != previous.bearing) {
+        map.setStyleLayerProperty('roadway-model', 'model-rotation', <double>[
+          0,
+          0,
+          model.bearing - 90,
+        ]);
+      }
+    }
+    final MapCamera camera = widget.camera;
+    final MapCamera old = oldWidget.camera;
+    if (camera.center != old.center ||
+        camera.bearing != old.bearing ||
+        camera.zoom != old.zoom ||
+        camera.pitch != old.pitch) {
+      // Follow the vehicle smoothly instead of jumping.
+      map.easeTo(camera.toOptions(), MapAnimationOptions(duration: 1200));
+    }
   }
+
+  /// Line width that follows the street: each overlay's width at city zoom,
+  /// thinner when zoomed out and about a lane wide up close, so the route
+  /// sits on the road instead of covering it.
+  static List<Object> _widthByZoom({double extra = 0}) => <Object>[
+    'interpolate',
+    <Object>['exponential', 1.6],
+    <Object>['zoom'],
+    8,
+    <Object>[
+      '+',
+      <Object>[
+        '*',
+        <Object>['get', 'width'],
+        0.5,
+      ],
+      extra * 0.5,
+    ],
+    14,
+    <Object>[
+      '+',
+      <Object>['get', 'width'],
+      extra,
+    ],
+    19,
+    <Object>[
+      '+',
+      <Object>[
+        '*',
+        <Object>['get', 'width'],
+        2.4,
+      ],
+      extra * 1.6,
+    ],
+  ];
+
+  /// Night lighting in dark mode, so the map does not flash white.
+  Future<void> _setLightPreset(MapboxMap map) async {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    try {
+      await map.setStyleImportConfigProperty(
+        'basemap',
+        'lightPreset',
+        dark ? 'night' : 'day',
+      );
+    } on Object catch (error) {
+      debugPrint('TerrainMap: could not set the light preset: $error');
+    }
+  }
+
+  Future<void> _setBuildings3d(MapboxMap map, bool visible) async {
+    try {
+      await map.setStyleImportConfigProperty(
+        'basemap',
+        'show3dObjects',
+        visible,
+      );
+    } on Object catch (error) {
+      // Styles other than Standard have no such option.
+      debugPrint('TerrainMap: could not toggle 3D objects: $error');
+    }
+  }
+
+  static String _modelJson(MapModel model) => jsonEncode(<String, Object>{
+    'type': 'Feature',
+    'properties': <String, Object>{},
+    'geometry': <String, Object>{
+      'type': 'Point',
+      'coordinates': <double>[
+        model.position.longitude,
+        model.position.latitude,
+      ],
+    },
+  });
 
   String _linesJson() => jsonEncode(<String, Object>{
     'type': 'FeatureCollection',

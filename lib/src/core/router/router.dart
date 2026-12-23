@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:roadway/src/core/router/branch/branches.dart';
 import 'package:roadway/src/core/router/branch/shell_branches.dart';
+import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/router/redirect/router_redirect.dart';
+import 'package:roadway/src/core/router/redirect/session_listenable.dart';
+import 'package:roadway/src/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:roadway/src/features/shell/presentation/page/shell.dart';
 
 class AppRouter {
@@ -16,7 +19,9 @@ class AppRouter {
   static GoRouter get router => _router;
 
   static final GoRouter _router = GoRouter(
-    initialLocation: '/home',
+    initialLocation: RouterRedirect.launch,
+    // Re-checks the redirect when the session changes.
+    refreshListenable: CubitListenable(sl<SessionCubit>()),
     navigatorKey: navigatorKey,
     debugLogDiagnostics: true,
     redirect: RouterRedirect.call,

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -6,8 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import 'messages.g.dart';
 import 'native_navigation_capabilities.dart';
+import 'navigation_bridge.dart';
 
 const String _viewType = 'roadway_native_navigation/navigation_bar';
 const int _customIconSize = 25;
@@ -22,7 +24,7 @@ enum NativeNavigationIcon {
   group,
 }
 
-/// Builds a Flutter navigation bar used instead of the native control.
+/// Builds the Flutter navigation bar used where the native one is not.
 typedef NativeNavigationBarBuilder = Widget Function(
   BuildContext context,
   List<NativeNavigationItem> items,
@@ -105,75 +107,39 @@ class NativeNavigationAction extends NativeNavigationItem {
   int get hashCode => Object.hash(super.hashCode, backgroundColor);
 }
 
+/// A navigation bar that is the native `UITabBar` on iOS (Liquid Glass on
+/// iOS 26+) and the Flutter bar from [customBuilder] everywhere else.
+///
+/// On iOS the bar is a platform view driven directly over FFI: Dart calls the
+/// plugin's Swift bridge through the Objective-C runtime and receives taps
+/// through a [NativeCallable], with no method channels.
 class NativeNavigationBar extends StatefulWidget {
-  NativeNavigationBar({
+  const NativeNavigationBar({
     super.key,
     required this.items,
     required this.selectedIndex,
     required this.onItemSelected,
+    required this.customBuilder,
     this.action,
     this.onActionPressed,
-    this.customBuilder,
     this.useNativeOnIOS = true,
     this.requireLiquidGlass = false,
-    this.useNativeOnAndroid = true,
-    this.requireMaterial3Expressive = false,
-  }) : assert(items.isNotEmpty, 'Native navigation requires at least one item'),
-       assert(
-         items.length <= 5,
-         'Native navigation supports at most five items',
-       ),
-       assert(
-         selectedIndex >= 0 && selectedIndex < items.length,
-         'selectedIndex must identify an item',
-       ),
-       assert(
-         (action == null) == (onActionPressed == null),
-         'action and onActionPressed must be provided together',
-       ),
-       assert(
-         useNativeOnIOS || customBuilder != null,
-         'customBuilder is required when useNativeOnIOS is false',
-       ),
-       assert(
-         !requireLiquidGlass || customBuilder != null,
-         'customBuilder is required as the fallback when requireLiquidGlass '
-         'is true',
-       ),
-       assert(
-         !requireLiquidGlass || useNativeOnIOS,
-         'requireLiquidGlass has no effect when useNativeOnIOS is false',
-       ),
-       assert(
-         useNativeOnAndroid || customBuilder != null,
-         'customBuilder is required when useNativeOnAndroid is false',
-       ),
-       assert(
-         !requireMaterial3Expressive || customBuilder != null,
-         'customBuilder is required as the fallback when '
-         'requireMaterial3Expressive is true',
-       ),
-       assert(
-         !requireMaterial3Expressive || useNativeOnAndroid,
-         'requireMaterial3Expressive has no effect when useNativeOnAndroid is '
-         'false',
-       );
+  });
 
   final List<NativeNavigationItem> items;
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
 
-  /// Native circular button shown next to the bar. It is not rendered by
-  /// [customBuilder]: a custom bar draws its own action.
+  /// Native circular button shown next to the bar on iOS. It is not rendered
+  /// by [customBuilder]: a custom bar draws its own action.
   final NativeNavigationAction? action;
 
   /// Called when [action] is pressed.
   final VoidCallback? onActionPressed;
 
-  /// Flutter bar rendered instead of the native control when native rendering
-  /// is disabled or its required design is unavailable. Also used on
-  /// platforms without a native implementation.
-  final NativeNavigationBarBuilder? customBuilder;
+  /// The Flutter bar used on Android and other platforms, and on iOS when the
+  /// native bar is disabled or its required design is unavailable.
+  final NativeNavigationBarBuilder customBuilder;
 
   /// Renders a native `UITabBar` on iOS. When false, [customBuilder] is used.
   final bool useNativeOnIOS;
@@ -182,51 +148,36 @@ class NativeNavigationBar extends StatefulWidget {
   /// falling back to [customBuilder] otherwise.
   final bool requireLiquidGlass;
 
-  /// Renders a native `BottomNavigationView` on Android. When false,
-  /// [customBuilder] is used.
-  final bool useNativeOnAndroid;
-
-  /// Renders the native `BottomNavigationView` with Material 3 Expressive only
-  /// when supported (Android 16+), falling back to [customBuilder] otherwise.
-  final bool requireMaterial3Expressive;
-
-  /// Clears the heights measured from native bars.
+  /// Clears the height measured from the native bar.
   @visibleForTesting
-  static void debugResetMeasuredHeights() =>
-      _NativeNavigationBarState._measuredHeights.clear();
+  static void debugResetMeasuredHeight() =>
+      _NativeNavigationBarState._measuredHeight = null;
 
   @override
   State<NativeNavigationBar> createState() => _NativeNavigationBarState();
 }
 
-/// Platform and design a native bar was created with.
-typedef _NativeDesign = ({TargetPlatform platform, bool expressive});
+class _NativeNavigationBarState extends State<NativeNavigationBar> {
+  /// Height reported by the native bar, shared so later bars start at the
+  /// right size instead of the estimate.
+  static double? _measuredHeight;
+  static const double _estimatedHeight = 49;
 
-class _NativeNavigationBarState extends State<NativeNavigationBar>
-    implements NavigationBarFlutterApi {
-  /// Heights reported by native bars, shared so later bars start at the
-  /// right size instead of the default estimate.
-  static final Map<_NativeDesign, double> _measuredHeights =
-      <_NativeDesign, double>{};
-
-  /// Design of the native view being built, used to cache its height.
-  _NativeDesign? _design;
-
-  /// Id of the native view the Pigeon APIs are scoped to, once created.
   int? _viewId;
-  NavigationBarHostApi? _hostApi;
+  NativeCallable<Void Function(Int64, Int64)>? _events;
 
-  /// Loaded lazily, only when the native view is about to be created.
-  Future<NavigationBarConfig>? _config;
-
-  /// Snapshot of the items last sent to the native view. Kept as a copy so
-  /// in-place mutations of [NativeNavigationBar.items] are also detected.
+  /// JSON of the items and action, built once icons load.
+  Future<String>? _config;
   late List<NativeNavigationItem> _items;
+  int _generation = 0;
+  Brightness? _brightness;
 
-  /// Discards stale item updates when several arrive before icons finish
-  /// loading.
-  int _itemsGeneration = 0;
-  bool _itemsUpdatePending = false;
+  bool get _native =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      widget.useNativeOnIOS &&
+      (!widget.requireLiquidGlass ||
+          NativeNavigationCapabilities.current.supportsLiquidGlass);
 
   @override
   void initState() {
@@ -235,279 +186,185 @@ class _NativeNavigationBarState extends State<NativeNavigationBar>
   }
 
   @override
-  void didUpdateWidget(covariant NativeNavigationBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.useNativeOnIOS != widget.useNativeOnIOS ||
-        oldWidget.requireLiquidGlass != widget.requireLiquidGlass ||
-        oldWidget.useNativeOnAndroid != widget.useNativeOnAndroid ||
-        oldWidget.requireMaterial3Expressive !=
-            widget.requireMaterial3Expressive) {
-      // The presentation may change: a new platform view reads a fresh config.
-      _detachView();
-      _items = List<NativeNavigationItem>.of(widget.items);
-      _itemsGeneration++;
-      _itemsUpdatePending = false;
-      _config = null;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final Brightness brightness = Theme.of(context).brightness;
+    if (_brightness == null) {
+      _brightness = brightness;
       return;
     }
-    if (!listEquals(_items, widget.items) ||
-        oldWidget.action != widget.action) {
-      _items = List<NativeNavigationItem>.of(widget.items);
-      _updateItems();
-    } else if (oldWidget.selectedIndex != widget.selectedIndex &&
-        !_itemsUpdatePending) {
-      // A pending item update already carries the latest selected index.
-      final NavigationBarHostApi? hostApi = _hostApi;
-      if (hostApi != null) {
-        _send(hostApi.setSelectedIndex(widget.selectedIndex));
-      }
-    }
+    if (brightness == _brightness) return;
+    _brightness = brightness;
+    _reconfigure();
   }
 
-  void _updateItems() {
-    final int generation = ++_itemsGeneration;
-    final NavigationBarHostApi? hostApi = _hostApi;
-    if (hostApi == null) {
-      // The platform view does not exist yet: create it with the new items.
-      _config = null;
-      return;
-    }
-
-    _itemsUpdatePending = true;
-    _loadConfig().then((NavigationBarConfig config) {
-      if (!mounted || generation != _itemsGeneration) return;
-      _itemsUpdatePending = false;
-      _send(hostApi.setConfig(config));
+  void _reconfigure() {
+    final int? viewId = _viewId;
+    final int generation = ++_generation;
+    final Future<String> config = _config = _encode();
+    if (viewId == null) return;
+    config.then((String json) {
+      if (mounted && generation == _generation && _viewId == viewId) {
+        _apply(viewId, json);
+      }
     });
   }
 
-  /// Reports native failures without breaking the widget, like an unawaited
-  /// call that the platform rejected.
-  void _send(Future<void> call) {
-    unawaited(
-      call.catchError((Object error, StackTrace stack) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stack,
-            library: 'roadway_native_navigation',
-            context: ErrorDescription(
-              'while updating the native navigation bar',
-            ),
-          ),
-        );
-      }),
-    );
+  @override
+  void didUpdateWidget(covariant NativeNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final int? viewId = _viewId;
+    if (!listEquals(_items, widget.items) ||
+        oldWidget.action != widget.action) {
+      _items = List<NativeNavigationItem>.of(widget.items);
+      final int generation = ++_generation;
+      final Future<String> config = _config = _encode();
+      if (viewId != null) {
+        config.then((String json) {
+          if (mounted && generation == _generation && _viewId == viewId) {
+            _apply(viewId, json);
+          }
+        });
+      }
+    } else if (oldWidget.selectedIndex != widget.selectedIndex &&
+        viewId != null) {
+      NavigationBridge.select(viewId, widget.selectedIndex);
+    }
   }
 
   @override
   void dispose() {
-    _detachView();
+    _detach();
     super.dispose();
   }
 
   void _onPlatformViewCreated(int viewId) {
-    _detachView();
-    final String suffix = '$viewId';
-    NavigationBarFlutterApi.setUp(this, messageChannelSuffix: suffix);
-    final NavigationBarHostApi hostApi = NavigationBarHostApi(
-      messageChannelSuffix: suffix,
-    );
-    _hostApi = hostApi;
+    _detach();
     _viewId = viewId;
-    _measureHeight(hostApi, viewId);
+    final NativeCallable<Void Function(Int64, Int64)> events =
+        NativeCallable<Void Function(Int64, Int64)>.listener(_onEvent);
+    _events = events;
+    NavigationBridge.listen(viewId, events);
+    final double height = NavigationBridge.preferredHeight(viewId);
+    if (height > 0 && height != _measuredHeight) {
+      setState(() => _measuredHeight = height);
+    }
   }
 
-  /// Asks the native bar for the height its content needs, such as the taller
-  /// floating Liquid Glass bar, and resizes to it.
-  void _measureHeight(NavigationBarHostApi hostApi, int viewId) {
-    final _NativeDesign? design = _design;
-    if (design == null) return;
-    _send(
-      hostApi.getPreferredHeight().then((double height) {
-        if (!mounted || _viewId != viewId || height <= 0) return;
-        if (_measuredHeights[design] == height) return;
-        setState(() => _measuredHeights[design] = height);
-      }),
+  void _detach() {
+    final int? viewId = _viewId;
+    if (viewId != null) NavigationBridge.listen(viewId, null);
+    _events?.close();
+    _events = null;
+    _viewId = null;
+  }
+
+  void _onEvent(int event, int index) {
+    if (!mounted) return;
+    switch (event) {
+      case NavigationBridgeEvent.itemSelected
+          when index >= 0 && index < widget.items.length:
+        widget.onItemSelected(index);
+      case NavigationBridgeEvent.actionPressed:
+        widget.onActionPressed?.call();
+    }
+  }
+
+  void _apply(int viewId, String json) {
+    final String? error = NavigationBridge.configure(viewId, json);
+    if (error == null) return;
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: StateError(error),
+        library: 'roadway_native_navigation',
+        context: ErrorDescription('while updating the native navigation bar'),
+      ),
     );
   }
 
-  void _detachView() {
-    final int? viewId = _viewId;
-    if (viewId != null) {
-      NavigationBarFlutterApi.setUp(null, messageChannelSuffix: '$viewId');
-    }
-    _viewId = null;
-    _hostApi = null;
-  }
-
-  @override
-  void onActionPressed() {
-    widget.onActionPressed?.call();
-  }
-
-  @override
-  void onItemSelected(int index) {
-    if (index < 0 || index >= widget.items.length) {
-      throw PlatformException(
-        code: 'invalid-selection',
-        message: 'The native navigation item index is invalid.',
-      );
-    }
-    widget.onItemSelected(index);
-  }
+  Future<String> _encode() => navigationConfigJson(
+    items: widget.items,
+    selectedIndex: widget.selectedIndex,
+    action: widget.action,
+    brightness: _brightness,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final TargetPlatform platform = defaultTargetPlatform;
-    final bool isIOS = platform == TargetPlatform.iOS;
-    if (!isIOS && platform != TargetPlatform.android) {
-      return widget.customBuilder == null
-          ? const SizedBox.shrink()
-          : _buildCustom(context);
+    if (!_native) {
+      return widget.customBuilder(
+        context,
+        widget.items,
+        widget.selectedIndex,
+        widget.onItemSelected,
+      );
     }
-
-    final bool useNative = isIOS
-        ? widget.useNativeOnIOS
-        : widget.useNativeOnAndroid;
-    if (!useNative) return _buildCustom(context);
-
-    final bool requiresDesign = isIOS
-        ? widget.requireLiquidGlass
-        : widget.requireMaterial3Expressive;
-    if (!requiresDesign) return _buildNative(platform, expressive: false);
-
-    return FutureBuilder<NativeNavigationCapabilities>(
-      future: NativeNavigationCapabilities.current(),
-      builder:
-          (
-            BuildContext context,
-            AsyncSnapshot<NativeNavigationCapabilities> snapshot,
-          ) {
-            final NativeNavigationCapabilities? capabilities = snapshot.data;
-            if (capabilities == null) {
-              return SizedBox(height: _heightFor(platform, !isIOS));
-            }
-
-            final bool supported = isIOS
-                ? capabilities.supportsLiquidGlass
-                : capabilities.supportsMaterial3Expressive;
-            return supported
-                ? _buildNative(platform, expressive: !isIOS)
-                : _buildCustom(context);
-          },
-    );
-  }
-
-  Widget _buildCustom(BuildContext context) {
-    return widget.customBuilder!(
-      context,
-      widget.items,
-      widget.selectedIndex,
-      widget.onItemSelected,
-    );
-  }
-
-  Widget _buildNative(TargetPlatform platform, {required bool expressive}) {
-    final _NativeDesign design = (platform: platform, expressive: expressive);
-    _design = design;
-    final double height = _heightFor(platform, expressive);
-    final Future<NavigationBarConfig> config = _config ??= _loadConfig();
-    return FutureBuilder<NavigationBarConfig>(
-      // A new future must not reuse the previous snapshot's stale items.
-      key: ObjectKey(config),
+    final double height = _measuredHeight ?? _estimatedHeight;
+    final Future<String> config = _config ??= _encode();
+    return FutureBuilder<String>(
+      // The view is created once, with the first config; later changes go
+      // over FFI.
       future: config,
-      builder:
-          (BuildContext context, AsyncSnapshot<NavigationBarConfig> snapshot) {
-            if (snapshot.hasError) return ErrorWidget(snapshot.error!);
-            final NavigationBarConfig? loaded = snapshot.data;
-            if (loaded == null) return SizedBox(height: height);
+      initialData: null,
+      builder: (BuildContext context, AsyncSnapshot<String> snapshot) {
+        if (snapshot.hasError) return ErrorWidget(snapshot.error!);
+        final String? json = snapshot.data;
+        if (json == null && _viewId == null) return SizedBox(height: height);
+        return SizedBox(
+          height: height,
+          child: UiKitView(
+            viewType: _viewType,
+            onPlatformViewCreated: _onPlatformViewCreated,
+            creationParams: json,
+            creationParamsCodec: const StringCodec(),
+          ),
+        );
+      },
+    );
+  }
+}
 
-            final NavigationBarConfig params = NavigationBarConfig(
-              items: loaded.items,
-              selectedIndex: loaded.selectedIndex,
-              action: loaded.action,
-              material3Expressive: expressive,
-            );
-            return SizedBox(
-              height: height,
-              child: platform == TargetPlatform.android
-                  ? AndroidView(
-                      viewType: _viewType,
-                      onPlatformViewCreated: _onPlatformViewCreated,
-                      creationParams: params,
-                      creationParamsCodec:
-                          NavigationBarHostApi.pigeonChannelCodec,
-                    )
-                  : UiKitView(
-                      viewType: _viewType,
-                      onPlatformViewCreated: _onPlatformViewCreated,
-                      creationParams: params,
-                      creationParamsCodec:
-                          NavigationBarHostApi.pigeonChannelCodec,
-                    ),
-            );
+/// Encodes the bar's items, selection and action as the JSON the Swift bridge
+/// reads, loading and resizing asset icons.
+@visibleForTesting
+Future<String> navigationConfigJson({
+  required List<NativeNavigationItem> items,
+  required int selectedIndex,
+  NativeNavigationAction? action,
+  Brightness? brightness,
+}) async {
+  Future<Map<String, Object?>> encode(NativeNavigationItem item) async {
+    final Uint8List? bytes = item.iconBytes ?? await item._loadIconAsset();
+    return <String, Object?>{
+      'label': item.label,
+      'icon': bytes == null ? _symbolName(item.icon!) : null,
+      'image': bytes == null ? null : base64Encode(bytes),
+    };
+  }
+
+  return jsonEncode(<String, Object?>{
+    'items': await Future.wait(items.map(encode)),
+    'selected': selectedIndex,
+    // The app's theme, which may differ from the system's; null follows it.
+    'style': brightness?.name,
+    'action': action == null
+        ? null
+        : <String, Object?>{
+            ...await encode(action),
+            'color': action.backgroundColor?.toARGB32(),
           },
-    );
-  }
-
-  static double _heightFor(TargetPlatform platform, bool expressive) {
-    return _measuredHeights[(platform: platform, expressive: expressive)] ??
-        _nativeHeight(platform, expressive);
-  }
-
-  /// Estimated height until the native bar reports its own.
-  static double _nativeHeight(TargetPlatform platform, bool expressive) {
-    if (platform == TargetPlatform.iOS) return 49;
-    return expressive ? 64 : 80;
-  }
-
-  /// Builds the native config. Its `material3Expressive` is set when the view
-  /// is created; later updates ignore it.
-  Future<NavigationBarConfig> _loadConfig() async {
-    final NativeNavigationAction? action = widget.action;
-    return NavigationBarConfig(
-      items: await Future.wait(widget.items.map(navigationItemData)),
-      selectedIndex: widget.selectedIndex,
-      action: action == null ? null : await navigationActionData(action),
-      material3Expressive: false,
-    );
-  }
+  });
 }
 
-/// Converts [item] to its Pigeon message, loading and resizing asset icons.
-@visibleForTesting
-Future<NavigationItemData> navigationItemData(NativeNavigationItem item) async {
-  final Uint8List? bytes = item.iconBytes ?? await item._loadIconAsset();
-  return NavigationItemData(
-    label: item.label,
-    icon: bytes == null ? _iconData(item.icon!) : null,
-    iconBytes: bytes,
-  );
-}
-
-/// Converts [action] to its Pigeon message, loading and resizing asset icons.
-@visibleForTesting
-Future<NavigationActionData> navigationActionData(
-  NativeNavigationAction action,
-) async {
-  final NavigationItemData item = await navigationItemData(action);
-  return NavigationActionData(
-    label: item.label,
-    icon: item.icon,
-    iconBytes: item.iconBytes,
-    backgroundColor: action.backgroundColor?.toARGB32(),
-  );
-}
-
-NavigationIconData _iconData(NativeNavigationIcon icon) => switch (icon) {
-  NativeNavigationIcon.home => NavigationIconData.home,
-  NativeNavigationIcon.search => NavigationIconData.search,
-  NativeNavigationIcon.favorites => NavigationIconData.favorites,
-  NativeNavigationIcon.profile => NavigationIconData.profile,
-  NativeNavigationIcon.add => NavigationIconData.add,
-  NativeNavigationIcon.chart => NavigationIconData.chart,
-  NativeNavigationIcon.group => NavigationIconData.group,
+/// SF Symbol for each bundled icon.
+String _symbolName(NativeNavigationIcon icon) => switch (icon) {
+  NativeNavigationIcon.home => 'house',
+  NativeNavigationIcon.search => 'magnifyingglass',
+  NativeNavigationIcon.favorites => 'star',
+  NativeNavigationIcon.profile => 'person',
+  NativeNavigationIcon.add => 'plus',
+  NativeNavigationIcon.chart => 'chart.bar',
+  NativeNavigationIcon.group => 'person.2',
 };
 
 Future<Uint8List> _resizeIcon(Uint8List bytes) async {

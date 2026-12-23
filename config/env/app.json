@@ -4,5 +4,7 @@
   "APPWRITE_PROJECT_NAME": "roadway",
   "DATABASE_ID": "6a9ccd72002ce167a81a",
   "APP_CONFIG": "6aa585a400112167406a",
-  "USER_SETTINGS": "user_settings"
+  "USER_SETTINGS": "user_settings",
+  "GOOGLE_WEB_CLIENT_ID": "492248230280-i6up5ahjcrdua09ro04e4lcchn24kqn4.apps.googleusercontent.com",
+  "GOOGLE_IOS_CLIENT_ID": "492248230280-5fq4eu6v7lenoejhn01chubsjv9qmb9p.apps.googleusercontent.com"
 }

@@ -1,5 +1,8 @@
 ## Unreleased
 
+* **Breaking:** iOS only. The native `UITabBar` is driven over FFI (`package:objective_c`): Dart calls the Swift `RoadwayNavigationBridge` through the Objective-C runtime and receives taps through a `NativeCallable`. Pigeon and all platform channels are gone.
+* **Breaking:** removed the Android `BottomNavigationView`; `customBuilder` is now required and renders the bar on Android and other platforms. Removed `useNativeOnAndroid`, `requireMaterial3Expressive` and `supportsMaterial3Expressive`.
+* **Breaking:** `NativeNavigationCapabilities.current` is a synchronous getter.
 * Add `NativeNavigationAction` and `onActionPressed`: a circular native button next to the bar (Liquid Glass on iOS 26+, `FloatingActionButton` on Android).
 * Add `add`, `chart` and `group` built-in icons.
 * Update native navigation items in place when `NativeNavigationBar.items` changes.

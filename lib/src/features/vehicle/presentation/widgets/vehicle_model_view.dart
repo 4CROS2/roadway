@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/shaders/shader_surface.dart';
+import 'package:roadway/src/features/vehicle/presentation/model/glb_mesh.dart';
 import 'package:roadway/src/features/vehicle/presentation/model/vehicle_silhouette.dart';
+import 'package:roadway/src/features/vehicle/presentation/widgets/vehicle_mesh_painter.dart';
 
 final class _VehicleUniforms implements ShaderUniforms {
   const _VehicleUniforms({
@@ -75,6 +77,7 @@ class VehicleModelView extends StatefulWidget {
     required this.paint,
     required this.semanticLabel,
     this.silhouette = VehicleSilhouette.midSizeSuv,
+    this.mesh,
     this.initialYaw = 0.62,
     this.pitch = 0.26,
     this.yawBias,
@@ -87,8 +90,12 @@ class VehicleModelView extends StatefulWidget {
   final Color paint;
   final String semanticLabel;
 
-  /// The body shape to render.
+  /// The body shape to render while [mesh] loads, or without one.
   final VehicleSilhouette silhouette;
+
+  /// A real model of the vehicle; drawn in place of the silhouette once
+  /// loaded.
+  final Future<List<GlbPart>>? mesh;
 
   /// Radians around the vehicle; 0 looks at its right side, positive values
   /// swing toward the front.
@@ -152,6 +159,42 @@ class _VehicleModelViewState extends State<VehicleModelView>
     );
   }
 
+  Listenable get _repaint => widget.yawBias == null
+      ? _yaw
+      : Listenable.merge(<Listenable>[_yaw, widget.yawBias!]);
+
+  (List<GlbPart>, Color, VehicleMesh)? _mesh;
+
+  /// Prepares the mesh once per model and paint.
+  VehicleMesh _meshFor(List<GlbPart> parts) {
+    final (List<GlbPart>, Color, VehicleMesh)? cached = _mesh;
+    if (cached != null &&
+        identical(cached.$1, parts) &&
+        cached.$2 == widget.paint) {
+      return cached.$3;
+    }
+    final VehicleMesh mesh = VehicleMesh(parts, paint: widget.paint);
+    _mesh = (parts, widget.paint, mesh);
+    return mesh;
+  }
+
+  Widget _shader(RoadwayPalette palette) => ShaderSurface<_VehicleUniforms>(
+    shader: AppShader.vehicle,
+    repaint: widget.yawBias == null
+        ? _yaw
+        : Listenable.merge(<Listenable>[_yaw, widget.yawBias!]),
+    uniforms: _VehicleUniforms(
+      yaw: _yaw,
+      yawBias: widget.yawBias,
+      pitch: widget.pitch,
+      paint: widget.paint,
+      glass: palette.glass,
+      trim: const Color(0xFF2A2D33),
+      shadow: palette.ink.withValues(alpha: 0.32),
+      silhouette: widget.silhouette,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
@@ -169,21 +212,29 @@ class _VehicleModelViewState extends State<VehicleModelView>
                 _onDragUpdate(d, width),
             onHorizontalDragEnd: (DragEndDetails d) => _onDragEnd(d, width),
             child: RepaintBoundary(
-              child: ShaderSurface<_VehicleUniforms>(
-                shader: AppShader.vehicle,
-                repaint: widget.yawBias == null
-                    ? _yaw
-                    : Listenable.merge(<Listenable>[_yaw, widget.yawBias!]),
-                uniforms: _VehicleUniforms(
-                  yaw: _yaw,
-                  yawBias: widget.yawBias,
-                  pitch: widget.pitch,
-                  paint: widget.paint,
-                  glass: palette.glass,
-                  trim: const Color(0xFF2A2D33),
-                  shadow: palette.ink.withValues(alpha: 0.32),
-                  silhouette: widget.silhouette,
-                ),
+              child: FutureBuilder<List<GlbPart>>(
+                future: widget.mesh,
+                builder:
+                    (
+                      BuildContext context,
+                      AsyncSnapshot<List<GlbPart>> snapshot,
+                    ) {
+                      final List<GlbPart>? parts = snapshot.data;
+                      if (parts != null) {
+                        return CustomPaint(
+                          size: Size.infinite,
+                          painter: VehicleMeshPainter(
+                            mesh: _meshFor(parts),
+                            yaw: () =>
+                                _yaw.value + (widget.yawBias?.value ?? 0),
+                            pitch: widget.pitch,
+                            shadow: palette.ink.withValues(alpha: 0.28),
+                            repaint: _repaint,
+                          ),
+                        );
+                      }
+                      return _shader(palette);
+                    },
               ),
             ),
           ),

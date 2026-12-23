@@ -56,7 +56,9 @@ final class TripProgress extends Equatable {
       position: line.pointAt(trip.progress),
       heading: GeoPolyline.bearing(
         line.pointAt(trip.progress),
-        line.pointAt(trip.progress + 1.5 / line.length),
+        // Over the next few tens of metres: the direction of the road the car
+        // is on, not of the route's next bend.
+        line.pointAt(trip.progress + 0.04 / line.length),
       ),
       reach: reach,
       upcoming: <StopForecast>[

@@ -53,5 +53,13 @@ class DarkRemoteColors extends RemoteColors {
     required super.primaryTextColor,
     required super.secondaryTextColor,
   });
-  const DarkRemoteColors.empty() : super.empty();
+  /// Until the remote colors load: the dark palette, never a white flash.
+  const DarkRemoteColors.empty()
+    : super(
+        primaryColor: const Color(0xFF5B8CFF),
+        primaryLightColor: const Color(0xFF8FB0FF),
+        scaffoldBackgroundColor: const Color(0xFF12161D),
+        primaryTextColor: const Color(0xFFE8EBF0),
+        secondaryTextColor: const Color(0xFF9AA3B2),
+      );
 }

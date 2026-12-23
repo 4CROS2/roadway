@@ -6,6 +6,7 @@ import 'package:roadway/src/core/ui/map/map_overlay.dart';
 import 'package:roadway/src/core/ui/map/static_map_layer.dart';
 import 'package:roadway/src/core/ui/map/terrain_map.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_labels.dart';
+import 'package:roadway/src/features/location/domain/entity/vehicle_spot.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_progress.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
 import 'package:roadway/src/features/vehicle/presentation/model/vehicle_model_files.dart';
@@ -19,14 +20,19 @@ class TripMap extends StatelessWidget {
     super.key,
     required this.progress,
     required this.vehicle,
+    this.spot,
     this.reveal,
     this.flyIn = false,
-    this.zoom = 15.8,
+    this.zoom = 18.9,
     this.ornamentMargin = const EdgeInsets.only(left: 12, bottom: 10),
   });
 
   final TripProgress progress;
   final Vehicle vehicle;
+
+  /// Where the vehicle really is, from the device; null places it at the
+  /// trip's recorded progress.
+  final VehicleSpot? spot;
 
   /// Draws the travelled route in, on the procedural fallback.
   final Animation<double>? reveal;
@@ -41,13 +47,13 @@ class TripMap extends StatelessWidget {
       MapPolyline(
         points: progress.routeAhead,
         color: palette.ink.withValues(alpha: 0.55),
-        width: 4,
-        casing: palette.surface,
+        width: 3,
+        casing: palette.surface.withValues(alpha: 0.7),
       ),
       MapPolyline(
         points: progress.travelledRoute,
         color: palette.routes,
-        width: 6,
+        width: 4,
         casing: palette.surface,
         drawn: reveal,
       ),
@@ -60,22 +66,29 @@ class TripMap extends StatelessWidget {
         ),
     ];
 
+    final GeoPoint position = spot?.position ?? progress.position;
+    final double heading = spot?.heading ?? progress.heading;
     if (Environment().mapboxAccessToken.isNotEmpty) {
       return TerrainMap(
         flyIn: flyIn,
+        // At the device's real spot the car is usually in town, where
+        // extruded blocks would hide it from this low camera.
+        buildings3d: spot == null,
         overlays: route,
         model: MapModel(
           uri: VehicleModelFiles.uriFor(vehicle),
-          position: progress.position,
-          bearing: progress.heading,
-          scale: 34,
+          position: position,
+          bearing: heading,
+          // Slightly larger than life so it reads at this zoom, still narrower
+          // than the street it drives on.
+          scale: 3.4,
         ),
         camera: MapCamera(
-          center: progress.position,
+          center: position,
           zoom: zoom,
-          pitch: 62,
+          pitch: 52,
           // Three-quarters from behind: the car's side and the road ahead.
-          bearing: progress.heading - 38,
+          bearing: heading - 38,
         ),
         ornamentMargin: ornamentMargin,
       );

@@ -22,9 +22,13 @@ dependencies:
   flutter_svg: ^2.3.0
   roadway_native_navigation:
     path: packages/roadway_native_navigation
+  roadway_icons:
+    path: packages/roadway_icons
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
   mapbox_maps_flutter: ^3.36.0
+  geolocator: ^14.0.1
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -39,6 +43,7 @@ flutter:
         - asset: assets/fonts/Lexend-VariableFont.ttf
   assets:
     - assets/png/
+    - assets/models/
   shaders:
     - shaders/relief_map.frag
     - shaders/vehicle.frag

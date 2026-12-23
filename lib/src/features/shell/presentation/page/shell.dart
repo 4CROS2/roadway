@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:roadway/src/core/constants/images.dart';
+import 'package:roadway/src/features/shell/presentation/widgets/roadway_tab_bar.dart';
 import 'package:roadway_native_navigation/roadway_native_navigation.dart';
 
 class Shell extends StatefulWidget {
@@ -28,12 +29,13 @@ class _ShellState extends State<Shell> {
         child: IgnorePointer(
           ignoring: !widget.showBar,
           child: Padding(
-            // iOS 26 floats the tab bar over the home indicator, so it takes only
-            // half of the bottom inset; elsewhere the bar clears it fully.
+            // iOS 26 floats the native tab bar over the home indicator, so it
+            // takes only half of the bottom inset; the Flutter bar used
+            // elsewhere clears the inset itself.
             padding: EdgeInsets.only(
               bottom: Theme.of(context).platform == TargetPlatform.iOS
                   ? MediaQuery.viewPaddingOf(context).bottom / 2
-                  : MediaQuery.viewPaddingOf(context).bottom,
+                  : 0,
             ),
             child: NativeNavigationBar(
               items: <NativeNavigationItem>[
@@ -51,6 +53,11 @@ class _ShellState extends State<Shell> {
               ],
               selectedIndex: widget.child.currentIndex,
               onItemSelected: (int index) => widget.child.goBranch(index),
+              customBuilder: (_, items, selected, onSelected) => RoadwayTabBar(
+                items: items,
+                selectedIndex: selected,
+                onSelected: onSelected,
+              ),
             ),
           ),
         ),
