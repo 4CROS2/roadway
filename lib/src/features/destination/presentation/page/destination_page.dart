@@ -5,14 +5,18 @@ import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/formatters.dart';
 import 'package:roadway/src/core/ui/widgets/app_glyph.dart';
-import 'package:roadway/src/core/ui/widgets/network_photo.dart';
 import 'package:roadway/src/core/ui/widgets/pressable.dart';
 import 'package:roadway/src/features/destination/domain/entity/destination.dart';
+import 'package:roadway/src/features/destination/presentation/cubit/destination_weather_cubit.dart';
+import 'package:roadway/src/features/destination/presentation/cubit/photo_index_cubit.dart';
+import 'package:roadway/src/features/destination/presentation/widgets/destination_forecast.dart';
+import 'package:roadway/src/features/destination/presentation/widgets/destination_gallery.dart';
 import 'package:roadway/src/features/home/presentation/cubit/home_cubit.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_labels.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_sections.dart';
 import 'package:roadway/src/features/trip/domain/entity/trip_estimate.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
+import 'package:roadway/src/features/weather/domain/repository/weather_repository.dart';
 
 /// A destination, listing-style: the photo flies in from the card and
 /// stretches when pulled, the drive and its cost for the traveller's car
@@ -41,11 +45,25 @@ class DestinationPage extends StatelessWidget {
             body: const Center(child: Text('Este destino ya no está')),
           );
         }
-        return _DestinationView(
-          destination: destination,
-          estimate: state.estimates[id],
-          vehicle: state.snapshot.vehicle,
-          home: state.snapshot.home,
+        return MultiBlocProvider(
+          providers: <BlocProvider<dynamic>>[
+            BlocProvider<DestinationWeatherCubit>(
+              create: (_) => DestinationWeatherCubit(
+                repository: sl<WeatherRepository>(),
+                position: destination.position,
+                drive: destination.drive,
+              )..load(),
+            ),
+            BlocProvider<PhotoIndexCubit>(
+              create: (_) => PhotoIndexCubit(count: destination.photos.length),
+            ),
+          ],
+          child: _DestinationView(
+            destination: destination,
+            estimate: state.estimates[id],
+            vehicle: state.snapshot.vehicle,
+            home: state.snapshot.home,
+          ),
         );
       },
     );
@@ -109,10 +127,10 @@ class _DestinationView extends StatelessWidget {
             ],
             flexibleSpace: FlexibleSpaceBar(
               stretchModes: const <StretchMode>[StretchMode.zoomBackground],
-              background: NetworkPhoto(
-                photo: destination.photo,
+              background: DestinationGallery(
+                photos: destination.photos,
+                place: destination.name,
                 heroTag: DestinationCard.heroTag(destination),
-                semanticLabel: 'Foto de ${destination.name}',
               ),
             ),
           ),
@@ -120,7 +138,7 @@ class _DestinationView extends StatelessWidget {
             child: _RiseIn(
               animation: route,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 140),
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -147,6 +165,26 @@ class _DestinationView extends StatelessWidget {
                         height: 1.5,
                       ),
                     ),
+                    _Divider(color: palette.outline),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _RiseIn(
+              animation: route,
+              child: DestinationForecast(place: destination.name),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _RiseIn(
+              animation: route,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
                     _Divider(color: palette.outline),
                     Text(
                       'El viaje en tu ${vehicle.name}',
@@ -187,9 +225,14 @@ class _DestinationView extends StatelessWidget {
                       ),
                     ],
                     _Divider(color: palette.outline),
-                    Text(
-                      'Foto de ${destination.photo.author} en Unsplash',
-                      style: text.bodySmall!.copyWith(color: palette.inkMuted),
+                    BlocBuilder<PhotoIndexCubit, int>(
+                      builder: (BuildContext context, int index) => Text(
+                        'Foto de ${destination.photos[index].author} en '
+                        'Unsplash',
+                        style: text.bodySmall!.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -201,6 +244,7 @@ class _DestinationView extends StatelessWidget {
       bottomNavigationBar: _BookingBar(
         estimate: estimate,
         energy: vehicle.energy,
+        drive: destination.drive,
         onPlan: () => context.go('/search'),
       ),
     );
@@ -332,69 +376,101 @@ class _Divider extends StatelessWidget {
   );
 }
 
+/// The trip's spend forecast and the call to plan it, pinned under the
+/// content just above the system inset.
 class _BookingBar extends StatelessWidget {
   const _BookingBar({
     required this.estimate,
     required this.energy,
+    required this.drive,
     required this.onPlan,
   });
 
   final TripEstimate? estimate;
   final EnergySource energy;
+  final Duration drive;
   final VoidCallback onPlan;
 
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
     final TextTheme text = context.textTheme;
+    final TripEstimate? estimate = this.estimate;
+    final TextStyle muted = text.bodySmall!.copyWith(color: palette.inkMuted);
+    final TextStyle figures = text.titleMedium!.copyWith(
+      color: palette.ink,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.3,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.surface,
-        border: Border(top: BorderSide(color: palette.outline)),
+        border: Border(top: BorderSide(color: palette.outline, width: 0.5)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: palette.shadow.withValues(alpha: 0.12 * palette.elevation),
+            offset: const Offset(0, -4),
+            blurRadius: 16,
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+          padding: const EdgeInsets.fromLTRB(24, 14, 16, 10),
           child: Row(
             children: <Widget>[
               Expanded(
-                child: estimate == null
-                    ? const SizedBox.shrink()
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            Formatters.money(estimate!.cost),
-                            style: text.titleMedium!.copyWith(
-                              color: palette.ink,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                child: Semantics(
+                  container: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('Gasto estimado', style: muted),
+                      const SizedBox(height: 2),
+                      if (estimate == null)
+                        Text(Formatters.duration(drive), style: figures)
+                      else
+                        Text.rich(
+                          TextSpan(
+                            children: <InlineSpan>[
+                              TextSpan(
+                                text: Formatters.money(estimate.cost),
+                                style: figures,
+                              ),
+                              TextSpan(text: '  ida', style: muted),
+                            ],
                           ),
-                          Text(
-                            '${energy.label}, solo ida',
-                            style: text.bodySmall!.copyWith(
-                              color: palette.inkMuted,
-                            ),
-                          ),
-                        ],
+                        ),
+                      const SizedBox(height: 2),
+                      Text(
+                        estimate == null
+                            ? 'Manejando, sin paradas'
+                            : '${Formatters.integer(estimate.energy)} '
+                                  '${energy.capacityUnit} de '
+                                  '${energy.label.toLowerCase()}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted,
                       ),
+                    ],
+                  ),
+                ),
               ),
+              const SizedBox(width: 12),
               Pressable(
                 onPressed: onPlan,
                 semanticLabel: 'Planear viaje',
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 26,
-                    vertical: 15,
-                  ),
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: palette.routes,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
                     'Planear viaje',

@@ -42,7 +42,16 @@ class LightRemoteColors extends RemoteColors {
     required super.primaryTextColor,
     required super.secondaryTextColor,
   });
-  const LightRemoteColors.empty() : super.empty(); 
+  /// Until the remote colors load: the light palette, with a primary that
+  /// reads on it.
+  const LightRemoteColors.empty()
+    : super(
+        primaryColor: const Color(0xFF2458D8),
+        primaryLightColor: const Color(0xFF5B8CFF),
+        scaffoldBackgroundColor: const Color(0xFFF3F4F7),
+        primaryTextColor: const Color(0xFF1A1D23),
+        secondaryTextColor: const Color(0xFF5C6370),
+      );
 }
 
 class DarkRemoteColors extends RemoteColors {

@@ -24,21 +24,24 @@ class RoadwayPalette extends ThemeExtension<RoadwayPalette> {
     required this.elevation,
   });
 
+  /// Daylight without glare: a soft grey-blue canvas instead of pure white,
+  /// with white cards that lift off it. Accents are a step deeper than in
+  /// the dark rendition so they hold contrast on light surfaces.
   static const RoadwayPalette light = RoadwayPalette(
-    background: Color(0xFFFFFFFF),
+    background: Color(0xFFF3F4F7),
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF1C1F24),
-    inkMuted: Color(0xFF6A6F78),
-    outline: Color(0xFFE6E7EA),
-    shadow: Color(0xFF000000),
+    ink: Color(0xFF1A1D23),
+    inkMuted: Color(0xFF5C6370),
+    outline: Color(0xFFDFE2E8),
+    shadow: Color(0xFF1A2333),
     glass: Color(0xFF141C28),
     terrainLow: Color(0xFFDCE8D2),
     terrainHigh: Color(0xFFC9D3B4),
-    routes: Color(0xFF2563EB),
-    lodging: Color(0xFF7C4DFF),
-    fuel: Color(0xFFF26B1D),
-    charging: Color(0xFF12A150),
-    places: Color(0xFFE5A000),
+    routes: Color(0xFF2458D8),
+    lodging: Color(0xFF6A3FE0),
+    fuel: Color(0xFFD9590C),
+    charging: Color(0xFF0E8A45),
+    places: Color(0xFFB87D00),
     elevation: 1,
   );
 

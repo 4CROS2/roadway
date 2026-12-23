@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +37,23 @@ class _AppPageState extends State<AppPage> {
             supportedLocales: AppState.supportedLocales,
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             routerConfig: _router,
+            // Status bar icons follow the theme; screens over photos set
+            // their own.
+            builder: (BuildContext context, Widget? child) {
+              final bool dark = Theme.of(context).brightness == Brightness.dark;
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value:
+                    (dark
+                            ? SystemUiOverlayStyle.light
+                            : SystemUiOverlayStyle.dark)
+                        .copyWith(
+                          statusBarColor: Colors.transparent,
+                          systemNavigationBarColor: Colors.transparent,
+                          systemNavigationBarContrastEnforced: false,
+                        ),
+                child: child!,
+              );
+            },
           );
         },
       ),

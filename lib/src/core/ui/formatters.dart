@@ -69,6 +69,18 @@ abstract final class Formatters {
 
   static String percent(double fraction) => '${(fraction * 100).round()} %';
 
+  /// "3 p. m."; with [minutes], "3:40 p. m." (local time).
+  static String time(DateTime value, {bool minutes = false}) {
+    final DateTime local = value.toLocal();
+    final int hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final String suffix = local.hour < 12 ? 'a. m.' : 'p. m.';
+    if (!minutes) return '$hour $suffix';
+    return '$hour:${local.minute.toString().padLeft(2, '0')} $suffix';
+  }
+
+  /// "22°".
+  static String degrees(double celsius) => '${celsius.round()}°';
+
   /// "18–22 dic", or "28 nov – 2 dic" across months.
   static String dateRange(DateTime start, DateTime end) {
     final String endText = '${end.day} ${_months[end.month - 1]}';

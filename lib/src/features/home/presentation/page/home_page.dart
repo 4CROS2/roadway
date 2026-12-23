@@ -96,7 +96,7 @@ class _HomeViewState extends State<HomeView>
   void _openSearch() => context.go('/search');
 
   void _openDestination(Destination destination) =>
-      context.go('/home/destination/${destination.id}');
+      context.push('/home/destination/${destination.id}');
 
   @override
   Widget build(BuildContext context) {

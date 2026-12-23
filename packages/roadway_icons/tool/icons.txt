@@ -53,3 +53,18 @@ sun sun
 moon moon
 warningCircle warning-circle
 info info
+
+# Weather
+moonStars moon-stars
+cloud cloud
+cloudSun cloud-sun
+cloudMoon cloud-moon
+cloudRain cloud-rain
+cloudLightning cloud-lightning
+cloudSnow cloud-snow
+cloudFog cloud-fog
+drop drop
+wind wind
+thermometer thermometer
+images images
+circleHalf circle-half

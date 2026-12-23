@@ -10,7 +10,16 @@ import 'package:roadway/src/features/app/domain/usecase/app_usecase.dart';
 part 'app_state.dart';
 
 class AppCubit extends Cubit<AppState> {
-  new({required this._usecase}) : super(AppState()) {
+  new({required this._usecase})
+    : super(
+        AppState(
+          appConfiguration: AppConfiguration.empty().copyWith(
+            userPreference: const UserPreference.empty().copyWith(
+              themeMode: _usecase.storedThemeMode(),
+            ),
+          ),
+        ),
+      ) {
     watchAppConfiguration();
   }
   final AppUsecase _usecase;
@@ -30,7 +39,11 @@ class AppCubit extends Cubit<AppState> {
         appConfiguration: configuration.copyWith(
           lightRemoteColors: configuration.lightRemoteColors,
           darkRemoteColors: configuration.darkRemoteColors,
-          userPreference: configuration.userPreference,
+          // The theme is the traveller's, chosen on this device: the remote
+          // configuration does not override it.
+          userPreference: configuration.userPreference.copyWith(
+            themeMode: state.themeMode,
+          ),
         ),
       ),
     );
@@ -38,9 +51,11 @@ class AppCubit extends Cubit<AppState> {
 
   /// Applies a theme mode chosen by the traveller.
   void changeThemeMode(ThemeMode themeMode) {
+    if (themeMode == state.themeMode) return;
     _updatePreference(
       state.appConfiguration.userPreference.copyWith(themeMode: themeMode),
     );
+    unawaited(_usecase.saveThemeMode(themeMode));
   }
 
   /// Applies a language chosen by the traveller, as an ISO 639-1 code.

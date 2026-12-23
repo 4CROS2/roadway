@@ -709,6 +709,188 @@ abstract final class RoadwayIcons {
     ),
   );
 
+  /// Phosphor `moon-stars` (duotone).
+  static const DuotoneIconData moonStars = DuotoneIconData(
+    IconData(
+      0xe064,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe065,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `cloud` (duotone).
+  static const DuotoneIconData cloud = DuotoneIconData(
+    IconData(
+      0xe066,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe067,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `cloud-sun` (duotone).
+  static const DuotoneIconData cloudSun = DuotoneIconData(
+    IconData(
+      0xe068,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe069,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `cloud-moon` (duotone).
+  static const DuotoneIconData cloudMoon = DuotoneIconData(
+    IconData(
+      0xe06a,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe06b,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `cloud-rain` (duotone).
+  static const DuotoneIconData cloudRain = DuotoneIconData(
+    IconData(
+      0xe06c,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe06d,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `cloud-lightning` (duotone).
+  static const DuotoneIconData cloudLightning = DuotoneIconData(
+    IconData(
+      0xe06e,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe06f,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `cloud-snow` (duotone).
+  static const DuotoneIconData cloudSnow = DuotoneIconData(
+    IconData(
+      0xe070,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe071,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `cloud-fog` (duotone).
+  static const DuotoneIconData cloudFog = DuotoneIconData(
+    IconData(
+      0xe072,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe073,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `drop` (duotone).
+  static const DuotoneIconData drop = DuotoneIconData(
+    IconData(
+      0xe074,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe075,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `wind` (duotone).
+  static const DuotoneIconData wind = DuotoneIconData(
+    IconData(
+      0xe076,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe077,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `thermometer` (duotone).
+  static const DuotoneIconData thermometer = DuotoneIconData(
+    IconData(
+      0xe078,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe079,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `images` (duotone).
+  static const DuotoneIconData images = DuotoneIconData(
+    IconData(
+      0xe07a,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe07b,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
+  /// Phosphor `circle-half` (duotone).
+  static const DuotoneIconData circleHalf = DuotoneIconData(
+    IconData(
+      0xe07c,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+    IconData(
+      0xe07d,
+      fontFamily: kRoadwayIconsFontFamily,
+      fontPackage: kRoadwayIconsFontPackage,
+    ),
+  );
+
   /// Every icon, keyed by its Dart name, in code point order.
   static const Map<String, DuotoneIconData> values = {
     'house': house,
@@ -761,5 +943,18 @@ abstract final class RoadwayIcons {
     'moon': moon,
     'warningCircle': warningCircle,
     'info': info,
+    'moonStars': moonStars,
+    'cloud': cloud,
+    'cloudSun': cloudSun,
+    'cloudMoon': cloudMoon,
+    'cloudRain': cloudRain,
+    'cloudLightning': cloudLightning,
+    'cloudSnow': cloudSnow,
+    'cloudFog': cloudFog,
+    'drop': drop,
+    'wind': wind,
+    'thermometer': thermometer,
+    'images': images,
+    'circleHalf': circleHalf,
   };
 }

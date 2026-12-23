@@ -4,6 +4,7 @@ import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/widgets/form_controls.dart';
 import 'package:roadway/src/features/auth/presentation/cubit/session_cubit.dart';
+import 'package:roadway/src/features/profile/presentation/widgets/theme_mode_picker.dart';
 import 'package:roadway_icons/roadway_icons.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -64,6 +65,21 @@ class ProfilePage extends StatelessWidget {
                     ],
                   ),
                 ],
+                const SizedBox(height: 32),
+                Text(
+                  'Apariencia',
+                  style: text.titleMedium!.copyWith(
+                    color: palette.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Automático sigue el modo de tu teléfono.',
+                  style: text.bodyMedium!.copyWith(color: palette.inkMuted),
+                ),
+                const SizedBox(height: 14),
+                const ThemeModePicker(),
                 const SizedBox(height: 32),
                 OutlinedActionButton(
                   label: 'Cerrar sesión',

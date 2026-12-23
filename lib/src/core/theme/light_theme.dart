@@ -10,6 +10,7 @@ class LightTheme {
       brightness: .light,
       fontFamily: AppConstants.primaryFont,
       scaffoldBackgroundColor: remoteColors.scaffoldBackgroundColor,
+      canvasColor: palette.background,
       colorScheme: ColorScheme.light(
         primary: remoteColors.primaryColor,
         surface: palette.surface,

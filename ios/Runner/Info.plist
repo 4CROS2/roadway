@@ -18,6 +18,15 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Debug builds reach the Roadway API on the development machine over
+	     plain HTTP (ROADWAY_API_URL); only local network addresses. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Roadway se conecta a su servidor de desarrollo en tu red local.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Roadway muestra tu vehículo en el mapa donde estás, sobre la vía o el parqueadero más cercano.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug builds talk to the Roadway API on the development machine over
+         plain HTTP (ROADWAY_API_URL). Release builds keep cleartext off. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

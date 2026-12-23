@@ -14,6 +14,7 @@ final class Destination extends Equatable {
     required this.distance,
     required this.drive,
     required this.summary,
+    this.gallery = const <Photo>[],
   });
 
   final String id;
@@ -31,6 +32,12 @@ final class Destination extends Equatable {
   final Duration drive;
   final String summary;
 
+  /// More photos of the place, after [photo].
+  final List<Photo> gallery;
+
+  /// The cover first, then the gallery.
+  List<Photo> get photos => <Photo>[photo, ...gallery];
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -41,5 +48,6 @@ final class Destination extends Equatable {
     distance,
     drive,
     summary,
+    gallery,
   ];
 }
