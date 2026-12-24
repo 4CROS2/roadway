@@ -1,0 +1,4 @@
+<!-- Roadway-drawn band around the 3,3 to 21,21 slash, cut out of fill layers so the slash stands clear. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <path d="M1.6 3.4L3.4 1.6L22.4 20.6L20.6 22.4Z"/>
+</svg>

@@ -41,7 +41,7 @@ final class RoadwayApiWeatherRepository implements WeatherRepository {
           .timeout(const Duration(seconds: 10));
       request.headers.set(
         HttpHeaders.authorizationHeader,
-        'Bearer ${await token()}',
+        'Bearer ${await token().timeout(const Duration(seconds: 10))}',
       );
       final HttpClientResponse response = await request.close().timeout(
         const Duration(seconds: 15),
@@ -50,10 +50,16 @@ final class RoadwayApiWeatherRepository implements WeatherRepository {
       if (response.statusCode != HttpStatus.ok) {
         throw WeatherUnavailable('${response.statusCode}');
       }
+    } on WeatherUnavailable {
+      rethrow;
     } on SocketException catch (error) {
       throw WeatherUnavailable(error.message);
     } on TimeoutException {
       throw const WeatherUnavailable('timeout');
+    } on Exception catch (error) {
+      // No session token, TLS or HTTP failures: the forecast is just
+      // unavailable, never a stuck spinner.
+      throw WeatherUnavailable('$error');
     }
     try {
       return parse(jsonDecode(body));

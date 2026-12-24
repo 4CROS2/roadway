@@ -66,7 +66,6 @@ class _ShellState extends State<Shell> {
 
   Widget _scaffold(BuildContext context) {
     return Scaffold(
-      //backgroundColor: Colors.yellow,
       extendBody: true,
       // With extendBody the bar's height is added to the body's bottom
       // padding. A detail screen hides the bar, so it gets back the system
@@ -88,16 +87,21 @@ class _ShellState extends State<Shell> {
           );
         },
       ),
+      // The Flutter bar floats as a capsule over the content (extendBody lets
+      // the content run behind it), so the body's bottom padding covers the
+      // capsule and its margin: RoadwayTabBar.extentFor(system inset).
       bottomNavigationBar: AnimatedSlide(
-        offset: widget.showBar ? Offset.zero : const Offset(0, 1.6),
-        duration: const Duration(milliseconds: 320),
+        offset: widget.showBar ? Offset.zero : const Offset(0, 1.4),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 320),
         curve: Curves.easeOutCubic,
         child: IgnorePointer(
           ignoring: !widget.showBar,
           child: Padding(
             // iOS 26 floats the native tab bar over the home indicator, so it
-            // takes only half of the bottom inset; the Flutter bar used
-            // elsewhere clears the inset itself.
+            // takes only half of the bottom inset; the floating Flutter bar
+            // used elsewhere keeps its own margin above the inset.
             padding: EdgeInsets.only(
               bottom: Theme.of(context).platform == TargetPlatform.iOS
                   ? MediaQuery.viewPaddingOf(context).bottom / 2
@@ -113,7 +117,7 @@ class _ShellState extends State<Shell> {
                   label: 'Buscar',
                   icon: NativeNavigationIcon.search,
                 ),
-                .new(icon: .favorites, label: 'Perfil'),
+                .new(icon: .profile, label: 'Perfil'),
                 .new(label: 'Custom', iconAsset: AppImages.coffee.path),
                 //.new(icon: .favorites, label: 'Favoritos'),
               ],
@@ -124,7 +128,7 @@ class _ShellState extends State<Shell> {
                 icons: const <DuotoneIconData?>[
                   RoadwayIcons.house,
                   RoadwayIcons.search,
-                  RoadwayIcons.star,
+                  RoadwayIcons.userCircle,
                   RoadwayIcons.coffee,
                 ],
                 selectedIndex: selected,

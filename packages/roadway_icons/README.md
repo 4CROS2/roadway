@@ -30,77 +30,120 @@ Icon(RoadwayIcons.house.primary); // one-color outline in a plain Icon
 `IconTheme.opacity` applies to both layers. `RoadwayIcons.values` maps every
 Dart name to its `DuotoneIconData` (useful for pickers and galleries).
 
+### Animated selection
+
+`AnimatedDuotoneIcon` animates an icon in and out of a selected state, for tab
+bars, toggles and chips: selecting pours the fill in from the centre, tints both
+layers and gives the icon a short pop; deselecting drains it back. It changes at
+once when the platform asks for reduced motion.
+
+```dart
+AnimatedDuotoneIcon(
+  RoadwayIcons.house,
+  selected: index == 0,
+  color: muted,
+  selectedColor: accent,
+  selectedSecondaryColor: accent.withValues(alpha: 0.35),
+)
+```
+
 ## Icons
 
-Art is Phosphor Icons, duotone weight (`@phosphor-icons/core` 2.1.1).
+Outlines follow a stroke-rounded style (1.5 stroke on a 24 grid, round caps
+and joins), converted to filled glyphs at build time. The fill layer is
+Roadway's own: it is built from the closed shapes named in `tool/icons.txt`.
+`stock/<Name>` comes from the base set the build downloads (see
+[License](#license)); `custom/<file>` is drawn by hand in `tool/custom/`.
 
-| Dart name | Phosphor icon | Code points (primary / secondary) |
-| --- | --- | --- |
-| `RoadwayIcons.house` | `house` | U+E000 / U+E001 |
-| `RoadwayIcons.search` | `magnifying-glass` | U+E002 / U+E003 |
-| `RoadwayIcons.star` | `star` | U+E004 / U+E005 |
-| `RoadwayIcons.heart` | `heart` | U+E006 / U+E007 |
-| `RoadwayIcons.user` | `user` | U+E008 / U+E009 |
-| `RoadwayIcons.userCircle` | `user-circle` | U+E00A / U+E00B |
-| `RoadwayIcons.route` | `path` | U+E00C / U+E00D |
-| `RoadwayIcons.map` | `map-trifold` | U+E00E / U+E00F |
-| `RoadwayIcons.bed` | `bed` | U+E010 / U+E011 |
-| `RoadwayIcons.gasPump` | `gas-pump` | U+E012 / U+E013 |
-| `RoadwayIcons.lightning` | `lightning` | U+E014 / U+E015 |
-| `RoadwayIcons.chargingStation` | `charging-station` | U+E016 / U+E017 |
-| `RoadwayIcons.mapPin` | `map-pin` | U+E018 / U+E019 |
-| `RoadwayIcons.car` | `car` | U+E01A / U+E01B |
-| `RoadwayIcons.carProfile` | `car-profile` | U+E01C / U+E01D |
-| `RoadwayIcons.gauge` | `gauge` | U+E01E / U+E01F |
-| `RoadwayIcons.wallet` | `wallet` | U+E020 / U+E021 |
-| `RoadwayIcons.calendar` | `calendar-blank` | U+E022 / U+E023 |
-| `RoadwayIcons.clock` | `clock` | U+E024 / U+E025 |
-| `RoadwayIcons.share` | `share-network` | U+E026 / U+E027 |
-| `RoadwayIcons.export` | `export` | U+E028 / U+E029 |
-| `RoadwayIcons.arrowLeft` | `arrow-left` | U+E02A / U+E02B |
-| `RoadwayIcons.caretRight` | `caret-right` | U+E02C / U+E02D |
-| `RoadwayIcons.caretLeft` | `caret-left` | U+E02E / U+E02F |
-| `RoadwayIcons.close` | `x` | U+E030 / U+E031 |
-| `RoadwayIcons.check` | `check` | U+E032 / U+E033 |
-| `RoadwayIcons.plus` | `plus` | U+E034 / U+E035 |
-| `RoadwayIcons.signIn` | `sign-in` | U+E036 / U+E037 |
-| `RoadwayIcons.signOut` | `sign-out` | U+E038 / U+E039 |
-| `RoadwayIcons.envelope` | `envelope-simple` | U+E03A / U+E03B |
-| `RoadwayIcons.lock` | `lock-simple` | U+E03C / U+E03D |
-| `RoadwayIcons.eye` | `eye` | U+E03E / U+E03F |
-| `RoadwayIcons.eyeSlash` | `eye-slash` | U+E040 / U+E041 |
-| `RoadwayIcons.appleLogo` | `apple-logo` | U+E042 / U+E043 |
-| `RoadwayIcons.googleLogo` | `google-logo` | U+E044 / U+E045 |
-| `RoadwayIcons.steeringWheel` | `steering-wheel` | U+E046 / U+E047 |
-| `RoadwayIcons.palette` | `palette` | U+E048 / U+E049 |
-| `RoadwayIcons.coffee` | `coffee` | U+E04A / U+E04B |
-| `RoadwayIcons.gear` | `gear` | U+E04C / U+E04D |
-| `RoadwayIcons.bell` | `bell` | U+E04E / U+E04F |
-| `RoadwayIcons.flag` | `flag` | U+E050 / U+E051 |
-| `RoadwayIcons.forkKnife` | `fork-knife` | U+E052 / U+E053 |
-| `RoadwayIcons.navigationArrow` | `navigation-arrow` | U+E054 / U+E055 |
-| `RoadwayIcons.crosshair` | `crosshair` | U+E056 / U+E057 |
-| `RoadwayIcons.compass` | `compass` | U+E058 / U+E059 |
-| `RoadwayIcons.mountains` | `mountains` | U+E05A / U+E05B |
-| `RoadwayIcons.sun` | `sun` | U+E05C / U+E05D |
-| `RoadwayIcons.moon` | `moon` | U+E05E / U+E05F |
-| `RoadwayIcons.warningCircle` | `warning-circle` | U+E060 / U+E061 |
-| `RoadwayIcons.info` | `info` | U+E062 / U+E063 |
+| Dart name | Source | Fill layer | Code points (primary / secondary) |
+| --- | --- | --- | --- |
+| `RoadwayIcons.house` | `stock/Home03Icon` | `0,-1` | U+E000 / U+E001 |
+| `RoadwayIcons.search` | `stock/Search01Icon` | `1` | U+E002 / U+E003 |
+| `RoadwayIcons.star` | `stock/StarIcon` | `0` | U+E004 / U+E005 |
+| `RoadwayIcons.heart` | `stock/FavouriteIcon` | `0` | U+E006 / U+E007 |
+| `RoadwayIcons.user` | `stock/UserIcon` | `0,1` | U+E008 / U+E009 |
+| `RoadwayIcons.userCircle` | `stock/UserCircleIcon` | `2` | U+E00A / U+E00B |
+| `RoadwayIcons.route` | `stock/Route01Icon` | `0,1` | U+E00C / U+E00D |
+| `RoadwayIcons.map` | `stock/MapsIcon` | `0` | U+E00E / U+E00F |
+| `RoadwayIcons.bed` | `stock/BedDoubleIcon` | `4` | U+E010 / U+E011 |
+| `RoadwayIcons.gasPump` | `custom/gas-pump` | `1[0,0,24,10]` | U+E012 / U+E013 |
+| `RoadwayIcons.lightning` | `stock/FlashIcon` | `0` | U+E014 / U+E015 |
+| `RoadwayIcons.chargingStation` | `stock/EvChargerIcon` | `1` | U+E016 / U+E017 |
+| `RoadwayIcons.mapPin` | `stock/Location01Icon` | `0,-1` | U+E018 / U+E019 |
+| `RoadwayIcons.car` | `stock/Car05Icon` | `0` | U+E01A / U+E01B |
+| `RoadwayIcons.carProfile` | `stock/Car03Icon` | `@car-profile-fill,-0,-1` | U+E01C / U+E01D |
+| `RoadwayIcons.gauge` | `stock/DashboardSpeed01Icon` | `2` | U+E01E / U+E01F |
+| `RoadwayIcons.wallet` | `stock/Wallet01Icon` | `1,-0` | U+E020 / U+E021 |
+| `RoadwayIcons.calendar` | `stock/Calendar04Icon` | `1[0,0,24,10]` | U+E022 / U+E023 |
+| `RoadwayIcons.clock` | `stock/Clock01Icon` | `0` | U+E024 / U+E025 |
+| `RoadwayIcons.share` | `stock/Share08Icon` | `0,1,2` | U+E026 / U+E027 |
+| `RoadwayIcons.export` | `stock/Share03Icon` | `1` | U+E028 / U+E029 |
+| `RoadwayIcons.arrowLeft` | `stock/ArrowLeft02Icon` | `—` | U+E02A / U+E02B |
+| `RoadwayIcons.caretRight` | `stock/ArrowRight01Icon` | `—` | U+E02C / U+E02D |
+| `RoadwayIcons.caretLeft` | `stock/ArrowLeft01Icon` | `—` | U+E02E / U+E02F |
+| `RoadwayIcons.close` | `stock/Cancel01Icon` | `—` | U+E030 / U+E031 |
+| `RoadwayIcons.check` | `stock/Tick02Icon` | `—` | U+E032 / U+E033 |
+| `RoadwayIcons.plus` | `stock/Add01Icon` | `—` | U+E034 / U+E035 |
+| `RoadwayIcons.signIn` | `stock/Login01Icon` | `0` | U+E036 / U+E037 |
+| `RoadwayIcons.signOut` | `stock/Logout01Icon` | `0` | U+E038 / U+E039 |
+| `RoadwayIcons.envelope` | `stock/Mail01Icon` | `1` | U+E03A / U+E03B |
+| `RoadwayIcons.lock` | `stock/SquareLock01Icon` | `2` | U+E03C / U+E03D |
+| `RoadwayIcons.eye` | `stock/ViewIcon` | `0` | U+E03E / U+E03F |
+| `RoadwayIcons.eyeSlash` | `stock/ViewOffSlashIcon` | `@eye-fill,-@slash-gap` | U+E040 / U+E041 |
+| `RoadwayIcons.appleLogo` | `stock/AppleIcon` | `0,1` | U+E042 / U+E043 |
+| `RoadwayIcons.googleLogo` | `stock/GoogleIcon` | `0` | U+E044 / U+E045 |
+| `RoadwayIcons.steeringWheel` | `stock/SteeringIcon` | `0` | U+E046 / U+E047 |
+| `RoadwayIcons.palette` | `stock/PaintBoardIcon` | `0` | U+E048 / U+E049 |
+| `RoadwayIcons.coffee` | `stock/Coffee02Icon` | `1` | U+E04A / U+E04B |
+| `RoadwayIcons.gear` | `stock/Settings01Icon` | `0,-1` | U+E04C / U+E04D |
+| `RoadwayIcons.bell` | `stock/Notification01Icon` | `1` | U+E04E / U+E04F |
+| `RoadwayIcons.flag` | `stock/Flag02Icon` | `1` | U+E050 / U+E051 |
+| `RoadwayIcons.forkKnife` | `stock/Restaurant02Icon` | `4` | U+E052 / U+E053 |
+| `RoadwayIcons.navigationArrow` | `stock/Navigation03Icon` | `0` | U+E054 / U+E055 |
+| `RoadwayIcons.crosshair` | `stock/CrosshairIcon` | `0` | U+E056 / U+E057 |
+| `RoadwayIcons.compass` | `stock/Navigation05Icon` | `0` | U+E058 / U+E059 |
+| `RoadwayIcons.mountains` | `stock/MountainIcon` | `0,1` | U+E05A / U+E05B |
+| `RoadwayIcons.sun` | `stock/Sun03Icon` | `0` | U+E05C / U+E05D |
+| `RoadwayIcons.moon` | `stock/Moon02Icon` | `0` | U+E05E / U+E05F |
+| `RoadwayIcons.warningCircle` | `stock/AlertCircleIcon` | `0` | U+E060 / U+E061 |
+| `RoadwayIcons.info` | `stock/InformationCircleIcon` | `0` | U+E062 / U+E063 |
+| `RoadwayIcons.moonStars` | `stock/MoonStarIcon` | `0,1` | U+E064 / U+E065 |
+| `RoadwayIcons.cloud` | `stock/CloudIcon` | `0` | U+E066 / U+E067 |
+| `RoadwayIcons.cloudSun` | `stock/SunCloud02Icon` | `0` | U+E068 / U+E069 |
+| `RoadwayIcons.cloudMoon` | `stock/MoonCloudIcon` | `0` | U+E06A / U+E06B |
+| `RoadwayIcons.cloudRain` | `stock/CloudAngledRainIcon` | `@cloud-rain-fill` | U+E06C / U+E06D |
+| `RoadwayIcons.cloudLightning` | `stock/CloudAngledZapIcon` | `@cloud-zap-fill` | U+E06E / U+E06F |
+| `RoadwayIcons.cloudSnow` | `stock/CloudSnowIcon` | `@cloud-snow-fill` | U+E070 / U+E071 |
+| `RoadwayIcons.cloudFog` | `stock/CloudFogIcon` | `@cloud-fog-fill` | U+E072 / U+E073 |
+| `RoadwayIcons.drop` | `stock/DropletIcon` | `0` | U+E074 / U+E075 |
+| `RoadwayIcons.wind` | `stock/FastWindIcon` | `—` | U+E076 / U+E077 |
+| `RoadwayIcons.thermometer` | `stock/TemperatureIcon` | `0` | U+E078 / U+E079 |
+| `RoadwayIcons.images` | `stock/ImagesIcon` | `3` | U+E07A / U+E07B |
+| `RoadwayIcons.circleHalf` | `custom/circle-half` | `0[12,0,24,24]` | U+E07C / U+E07D |
 
-Note: Phosphor's duotone `x`, `check`, `plus`, `sign-in` and `sign-out` put their
-fill in a rounded square behind the glyph. If that reads too heavy, pass
-`secondaryColor: Colors.transparent` or use the plain `Icon(icon.primary)`.
+Arrows, carets, `close`, `check`, `plus` and `wind` have no fill layer (their
+secondary glyph is empty), so they read as plain outlines.
 
 ## Adding icons and regenerating the font
 
-1. Find the name at <https://phosphoricons.com> (e.g. `traffic-cone`).
-2. **Append** a line `<dartName> <phosphor-name>` to `tool/icons.txt`.
-   Code points come from the line order (icon *i* gets U+E000+2i and
-   U+E000+2i+1), so never reorder or delete lines.
-3. Run `tool/build_font.sh` from this folder. It copies missing SVGs from
-   the npm package into `tool/svg/` (`--fetch` re-copies all), installs
-   fontTools into a throwaway venv (`$TMPDIR/roadway_icons_venv`, override
-   with `ROADWAY_ICONS_VENV`), and writes `fonts/RoadwayIcons.ttf` and
+1. Pick a base icon (its export name, e.g. `TrafficLightIcon`) or draw one in
+   `tool/custom/<file>.svg` (viewBox `0 0 24 24`, flat `<path>`, `<circle>`,
+   `<ellipse>`, `<rect>` or `<line>` elements, 1.5 stroke, round caps and
+   joins).
+2. **Append** a line `<dartName> stock/<Name>` or `<dartName> custom/<file>`
+   to `tool/icons.txt`, plus `fill=<terms>` for the fill layer:
+   comma-separated element indices (document order, from 0) whose shape is
+   filled with every subpath closed, or `@<file>` for shapes drawn in
+   `tool/custom/<file>.svg`. A leading `-` subtracts a term and a trailing
+   `[x0,y0,x1,y1]` clips it to a rectangle (e.g. `1[0,0,24,10]` fills only
+   the top of element 1). The outline is always cut out of the fill, so the
+   two layers never overlap. Code points come from the line order (icon *i*
+   gets U+E000+2i and U+E000+2i+1), so never reorder or delete lines.
+3. Run `tool/build_font.sh` from this folder. It downloads the base SVGs it
+   is missing into `tool/svg/` (not versioned; `--fetch` re-downloads all),
+   installs fontTools and skia-pathops into a throwaway venv
+   (`$TMPDIR/roadway_icons_venv`, override with `ROADWAY_ICONS_VENV`), turns
+   strokes into outlines, and writes `fonts/RoadwayIcons.ttf` and
    `lib/src/roadway_icons.g.dart`. The output is byte-for-byte reproducible.
 4. Refresh the contact sheet and run the checks:
 
@@ -111,15 +154,14 @@ fill in a rounded square behind the glyph. If that reads too heavy, pass
 
    Open `test/goldens/contact_sheet.png`: the top half is the default look,
    the bottom half paints the fill opaque orange under a black outline so
-   misaligned layers stand out.
+   misaligned layers stand out. Zoom in: small fills are easy to miss at 1x.
 
-The builder (`tool/build_font.py`) only accepts filled `<path>` elements:
-paths with an `opacity` attribute become the secondary glyph (at full
-opacity), the rest become the primary glyph. The 256-unit viewBox is scaled
-to a 1024-unit em with ascent 1024 and descent 0, so each glyph fills the
-icon's square box exactly as `Icon` lays it out.
+The 24-unit grid is scaled to a 1024-unit em with ascent 1024 and descent 0,
+so each glyph fills the icon's square box exactly as `Icon` lays it out.
 
 ## License
 
-Icon artwork: Phosphor Icons, MIT License, Copyright (c) 2023 Phosphor Icons.
-See [LICENSE](LICENSE).
+The outlines are derived from the free icon set `@hugeicons/core-free-icons`
+4.5.1, MIT License, Copyright (c) 2025 Hugeicons. The fill layers,
+`tool/custom/circle-half.svg` and the tooling are Roadway's. See
+[LICENSE](LICENSE); keep that notice with the font.

@@ -16,11 +16,23 @@ part 'weather_state.dart';
 /// Fetches when the first position arrives and again when the traveller
 /// moves [refetchDistanceKm] away; otherwise refreshes when the API says it
 /// will have newer data. The sky follows the clock in between (sunset, moon).
+///
+/// Positions come from [positions] (the device, wired in the injection
+/// container) or from [locate]; the subscription ends with [close].
 class WeatherCubit extends Cubit<WeatherState> {
-  WeatherCubit({required this._repository, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      super(WeatherState(scene: SkyScene.at(now: (clock ?? DateTime.now)()))) {
+  WeatherCubit({
+    required this._repository,
+    Stream<GeoPoint>? positions,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       super(WeatherState(scene: SkyScene.at(now: (clock ?? DateTime.now)()))) {
     _tick = Timer.periodic(const Duration(minutes: 1), (_) => _repaint());
+    _positions = positions?.listen(
+      locate,
+      onError: (Object _) {
+        // Keep the last position; the next fix resumes the weather.
+      },
+    );
   }
 
   final WeatherRepository _repository;
@@ -34,6 +46,7 @@ class WeatherCubit extends Cubit<WeatherState> {
   static const Duration _lastRetry = Duration(minutes: 10);
 
   late final Timer _tick;
+  StreamSubscription<GeoPoint>? _positions;
   Timer? _refresh;
   GeoPoint? _position;
   GeoPoint? _reportedAt;
@@ -42,6 +55,7 @@ class WeatherCubit extends Cubit<WeatherState> {
 
   /// The traveller's latest position.
   void locate(GeoPoint position) {
+    if (isClosed) return;
     _position = position;
     final GeoPoint? reportedAt = _reportedAt;
     if (reportedAt == null ||
@@ -118,9 +132,10 @@ class WeatherCubit extends Cubit<WeatherState> {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _tick.cancel();
     _refresh?.cancel();
+    await _positions?.cancel();
     return super.close();
   }
 }

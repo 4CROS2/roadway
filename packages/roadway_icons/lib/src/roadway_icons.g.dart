@@ -3,13 +3,13 @@
 
 part of '../roadway_icons.dart';
 
-/// Two-tone icons from the RoadwayIcons font (Phosphor duotone art).
+/// Two-tone icons from the RoadwayIcons font.
 ///
 /// Render them with [DuotoneIcon]. Each value also exposes
 /// [DuotoneIconData.primary] for a plain one-color [Icon].
 @staticIconProvider
 abstract final class RoadwayIcons {
-  /// Phosphor `house` (duotone).
+  /// Roadway `house` icon (duotone).
   static const DuotoneIconData house = DuotoneIconData(
     IconData(
       0xe000,
@@ -23,7 +23,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `magnifying-glass` (duotone).
+  /// Roadway `search` icon (duotone).
   static const DuotoneIconData search = DuotoneIconData(
     IconData(
       0xe002,
@@ -37,7 +37,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `star` (duotone).
+  /// Roadway `star` icon (duotone).
   static const DuotoneIconData star = DuotoneIconData(
     IconData(
       0xe004,
@@ -51,7 +51,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `heart` (duotone).
+  /// Roadway `heart` icon (duotone).
   static const DuotoneIconData heart = DuotoneIconData(
     IconData(
       0xe006,
@@ -65,7 +65,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `user` (duotone).
+  /// Roadway `user` icon (duotone).
   static const DuotoneIconData user = DuotoneIconData(
     IconData(
       0xe008,
@@ -79,7 +79,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `user-circle` (duotone).
+  /// Roadway `userCircle` icon (duotone).
   static const DuotoneIconData userCircle = DuotoneIconData(
     IconData(
       0xe00a,
@@ -93,7 +93,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `path` (duotone).
+  /// Roadway `route` icon (duotone).
   static const DuotoneIconData route = DuotoneIconData(
     IconData(
       0xe00c,
@@ -107,7 +107,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `map-trifold` (duotone).
+  /// Roadway `map` icon (duotone).
   static const DuotoneIconData map = DuotoneIconData(
     IconData(
       0xe00e,
@@ -121,7 +121,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `bed` (duotone).
+  /// Roadway `bed` icon (duotone).
   static const DuotoneIconData bed = DuotoneIconData(
     IconData(
       0xe010,
@@ -135,7 +135,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `gas-pump` (duotone).
+  /// Roadway `gasPump` icon (duotone).
   static const DuotoneIconData gasPump = DuotoneIconData(
     IconData(
       0xe012,
@@ -149,7 +149,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `lightning` (duotone).
+  /// Roadway `lightning` icon (duotone).
   static const DuotoneIconData lightning = DuotoneIconData(
     IconData(
       0xe014,
@@ -163,7 +163,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `charging-station` (duotone).
+  /// Roadway `chargingStation` icon (duotone).
   static const DuotoneIconData chargingStation = DuotoneIconData(
     IconData(
       0xe016,
@@ -177,7 +177,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `map-pin` (duotone).
+  /// Roadway `mapPin` icon (duotone).
   static const DuotoneIconData mapPin = DuotoneIconData(
     IconData(
       0xe018,
@@ -191,7 +191,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `car` (duotone).
+  /// Roadway `car` icon (duotone).
   static const DuotoneIconData car = DuotoneIconData(
     IconData(
       0xe01a,
@@ -205,7 +205,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `car-profile` (duotone).
+  /// Roadway `carProfile` icon (duotone).
   static const DuotoneIconData carProfile = DuotoneIconData(
     IconData(
       0xe01c,
@@ -219,7 +219,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `gauge` (duotone).
+  /// Roadway `gauge` icon (duotone).
   static const DuotoneIconData gauge = DuotoneIconData(
     IconData(
       0xe01e,
@@ -233,7 +233,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `wallet` (duotone).
+  /// Roadway `wallet` icon (duotone).
   static const DuotoneIconData wallet = DuotoneIconData(
     IconData(
       0xe020,
@@ -247,7 +247,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `calendar-blank` (duotone).
+  /// Roadway `calendar` icon (duotone).
   static const DuotoneIconData calendar = DuotoneIconData(
     IconData(
       0xe022,
@@ -261,7 +261,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `clock` (duotone).
+  /// Roadway `clock` icon (duotone).
   static const DuotoneIconData clock = DuotoneIconData(
     IconData(
       0xe024,
@@ -275,7 +275,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `share-network` (duotone).
+  /// Roadway `share` icon (duotone).
   static const DuotoneIconData share = DuotoneIconData(
     IconData(
       0xe026,
@@ -289,7 +289,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `export` (duotone).
+  /// Roadway `export` icon (duotone).
   static const DuotoneIconData export = DuotoneIconData(
     IconData(
       0xe028,
@@ -303,7 +303,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `arrow-left` (duotone).
+  /// Roadway `arrowLeft` icon (duotone).
   static const DuotoneIconData arrowLeft = DuotoneIconData(
     IconData(
       0xe02a,
@@ -317,7 +317,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `caret-right` (duotone).
+  /// Roadway `caretRight` icon (duotone).
   static const DuotoneIconData caretRight = DuotoneIconData(
     IconData(
       0xe02c,
@@ -331,7 +331,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `caret-left` (duotone).
+  /// Roadway `caretLeft` icon (duotone).
   static const DuotoneIconData caretLeft = DuotoneIconData(
     IconData(
       0xe02e,
@@ -345,7 +345,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `x` (duotone).
+  /// Roadway `close` icon (duotone).
   static const DuotoneIconData close = DuotoneIconData(
     IconData(
       0xe030,
@@ -359,7 +359,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `check` (duotone).
+  /// Roadway `check` icon (duotone).
   static const DuotoneIconData check = DuotoneIconData(
     IconData(
       0xe032,
@@ -373,7 +373,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `plus` (duotone).
+  /// Roadway `plus` icon (duotone).
   static const DuotoneIconData plus = DuotoneIconData(
     IconData(
       0xe034,
@@ -387,7 +387,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `sign-in` (duotone).
+  /// Roadway `signIn` icon (duotone).
   static const DuotoneIconData signIn = DuotoneIconData(
     IconData(
       0xe036,
@@ -401,7 +401,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `sign-out` (duotone).
+  /// Roadway `signOut` icon (duotone).
   static const DuotoneIconData signOut = DuotoneIconData(
     IconData(
       0xe038,
@@ -415,7 +415,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `envelope-simple` (duotone).
+  /// Roadway `envelope` icon (duotone).
   static const DuotoneIconData envelope = DuotoneIconData(
     IconData(
       0xe03a,
@@ -429,7 +429,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `lock-simple` (duotone).
+  /// Roadway `lock` icon (duotone).
   static const DuotoneIconData lock = DuotoneIconData(
     IconData(
       0xe03c,
@@ -443,7 +443,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `eye` (duotone).
+  /// Roadway `eye` icon (duotone).
   static const DuotoneIconData eye = DuotoneIconData(
     IconData(
       0xe03e,
@@ -457,7 +457,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `eye-slash` (duotone).
+  /// Roadway `eyeSlash` icon (duotone).
   static const DuotoneIconData eyeSlash = DuotoneIconData(
     IconData(
       0xe040,
@@ -471,7 +471,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `apple-logo` (duotone).
+  /// Roadway `appleLogo` icon (duotone).
   static const DuotoneIconData appleLogo = DuotoneIconData(
     IconData(
       0xe042,
@@ -485,7 +485,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `google-logo` (duotone).
+  /// Roadway `googleLogo` icon (duotone).
   static const DuotoneIconData googleLogo = DuotoneIconData(
     IconData(
       0xe044,
@@ -499,7 +499,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `steering-wheel` (duotone).
+  /// Roadway `steeringWheel` icon (duotone).
   static const DuotoneIconData steeringWheel = DuotoneIconData(
     IconData(
       0xe046,
@@ -513,7 +513,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `palette` (duotone).
+  /// Roadway `palette` icon (duotone).
   static const DuotoneIconData palette = DuotoneIconData(
     IconData(
       0xe048,
@@ -527,7 +527,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `coffee` (duotone).
+  /// Roadway `coffee` icon (duotone).
   static const DuotoneIconData coffee = DuotoneIconData(
     IconData(
       0xe04a,
@@ -541,7 +541,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `gear` (duotone).
+  /// Roadway `gear` icon (duotone).
   static const DuotoneIconData gear = DuotoneIconData(
     IconData(
       0xe04c,
@@ -555,7 +555,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `bell` (duotone).
+  /// Roadway `bell` icon (duotone).
   static const DuotoneIconData bell = DuotoneIconData(
     IconData(
       0xe04e,
@@ -569,7 +569,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `flag` (duotone).
+  /// Roadway `flag` icon (duotone).
   static const DuotoneIconData flag = DuotoneIconData(
     IconData(
       0xe050,
@@ -583,7 +583,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `fork-knife` (duotone).
+  /// Roadway `forkKnife` icon (duotone).
   static const DuotoneIconData forkKnife = DuotoneIconData(
     IconData(
       0xe052,
@@ -597,7 +597,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `navigation-arrow` (duotone).
+  /// Roadway `navigationArrow` icon (duotone).
   static const DuotoneIconData navigationArrow = DuotoneIconData(
     IconData(
       0xe054,
@@ -611,7 +611,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `crosshair` (duotone).
+  /// Roadway `crosshair` icon (duotone).
   static const DuotoneIconData crosshair = DuotoneIconData(
     IconData(
       0xe056,
@@ -625,7 +625,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `compass` (duotone).
+  /// Roadway `compass` icon (duotone).
   static const DuotoneIconData compass = DuotoneIconData(
     IconData(
       0xe058,
@@ -639,7 +639,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `mountains` (duotone).
+  /// Roadway `mountains` icon (duotone).
   static const DuotoneIconData mountains = DuotoneIconData(
     IconData(
       0xe05a,
@@ -653,7 +653,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `sun` (duotone).
+  /// Roadway `sun` icon (duotone).
   static const DuotoneIconData sun = DuotoneIconData(
     IconData(
       0xe05c,
@@ -667,7 +667,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `moon` (duotone).
+  /// Roadway `moon` icon (duotone).
   static const DuotoneIconData moon = DuotoneIconData(
     IconData(
       0xe05e,
@@ -681,7 +681,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `warning-circle` (duotone).
+  /// Roadway `warningCircle` icon (duotone).
   static const DuotoneIconData warningCircle = DuotoneIconData(
     IconData(
       0xe060,
@@ -695,7 +695,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `info` (duotone).
+  /// Roadway `info` icon (duotone).
   static const DuotoneIconData info = DuotoneIconData(
     IconData(
       0xe062,
@@ -709,7 +709,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `moon-stars` (duotone).
+  /// Roadway `moonStars` icon (duotone).
   static const DuotoneIconData moonStars = DuotoneIconData(
     IconData(
       0xe064,
@@ -723,7 +723,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `cloud` (duotone).
+  /// Roadway `cloud` icon (duotone).
   static const DuotoneIconData cloud = DuotoneIconData(
     IconData(
       0xe066,
@@ -737,7 +737,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `cloud-sun` (duotone).
+  /// Roadway `cloudSun` icon (duotone).
   static const DuotoneIconData cloudSun = DuotoneIconData(
     IconData(
       0xe068,
@@ -751,7 +751,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `cloud-moon` (duotone).
+  /// Roadway `cloudMoon` icon (duotone).
   static const DuotoneIconData cloudMoon = DuotoneIconData(
     IconData(
       0xe06a,
@@ -765,7 +765,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `cloud-rain` (duotone).
+  /// Roadway `cloudRain` icon (duotone).
   static const DuotoneIconData cloudRain = DuotoneIconData(
     IconData(
       0xe06c,
@@ -779,7 +779,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `cloud-lightning` (duotone).
+  /// Roadway `cloudLightning` icon (duotone).
   static const DuotoneIconData cloudLightning = DuotoneIconData(
     IconData(
       0xe06e,
@@ -793,7 +793,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `cloud-snow` (duotone).
+  /// Roadway `cloudSnow` icon (duotone).
   static const DuotoneIconData cloudSnow = DuotoneIconData(
     IconData(
       0xe070,
@@ -807,7 +807,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `cloud-fog` (duotone).
+  /// Roadway `cloudFog` icon (duotone).
   static const DuotoneIconData cloudFog = DuotoneIconData(
     IconData(
       0xe072,
@@ -821,7 +821,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `drop` (duotone).
+  /// Roadway `drop` icon (duotone).
   static const DuotoneIconData drop = DuotoneIconData(
     IconData(
       0xe074,
@@ -835,7 +835,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `wind` (duotone).
+  /// Roadway `wind` icon (duotone).
   static const DuotoneIconData wind = DuotoneIconData(
     IconData(
       0xe076,
@@ -849,7 +849,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `thermometer` (duotone).
+  /// Roadway `thermometer` icon (duotone).
   static const DuotoneIconData thermometer = DuotoneIconData(
     IconData(
       0xe078,
@@ -863,7 +863,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `images` (duotone).
+  /// Roadway `images` icon (duotone).
   static const DuotoneIconData images = DuotoneIconData(
     IconData(
       0xe07a,
@@ -877,7 +877,7 @@ abstract final class RoadwayIcons {
     ),
   );
 
-  /// Phosphor `circle-half` (duotone).
+  /// Roadway `circleHalf` icon (duotone).
   static const DuotoneIconData circleHalf = DuotoneIconData(
     IconData(
       0xe07c,

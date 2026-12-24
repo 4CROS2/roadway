@@ -8,6 +8,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+part 'src/animated_duotone_icon.dart';
 part 'src/duotone_icon.dart';
 part 'src/duotone_icon_data.dart';
 part 'src/roadway_icons.g.dart';

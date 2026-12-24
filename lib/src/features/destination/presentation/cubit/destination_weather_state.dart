@@ -8,6 +8,7 @@ final class DestinationWeatherState extends Equatable {
     this.report,
     this.arrival,
     this.atArrival,
+    this.failure,
   });
 
   final DestinationWeatherStatus status;
@@ -21,18 +22,23 @@ final class DestinationWeatherState extends Equatable {
   /// The forecast for [arrival], when the report reaches that far.
   final HourlyForecast? atArrival;
 
+  /// Why the last fetch failed, for debugging.
+  final String? failure;
+
   DestinationWeatherState copyWith({
     DestinationWeatherStatus? status,
     WeatherReport? report,
     DateTime? arrival,
     ValueGetter<HourlyForecast?>? atArrival,
+    ValueGetter<String?>? failure,
   }) => DestinationWeatherState(
     status: status ?? this.status,
     report: report ?? this.report,
     arrival: arrival ?? this.arrival,
     atArrival: atArrival != null ? atArrival() : this.atArrival,
+    failure: failure != null ? failure() : this.failure,
   );
 
   @override
-  List<Object?> get props => <Object?>[status, report, arrival, atArrival];
+  List<Object?> get props => <Object?>[status, report, arrival, atArrival, failure];
 }

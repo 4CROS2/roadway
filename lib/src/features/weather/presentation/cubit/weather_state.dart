@@ -19,11 +19,12 @@ final class WeatherState extends Equatable {
     null => null,
   };
 
-  /// What the sky is doing; at night under a clear sky, also the moon.
+  /// What the sky is doing; at night, also the moon, but only when it can be
+  /// seen (never through overcast, rain, snow or fog).
   String? get summary {
     final WeatherNow? weather = this.weather;
     if (weather == null || weather.description.isEmpty) return null;
-    if (scene.starVisibility > 0.4) {
+    if (scene.daylight < 0.4 && scene.orbVisibility > 0.5) {
       return '${weather.description} · ${scene.moonPhase.label}';
     }
     return weather.description;

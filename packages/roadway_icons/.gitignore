@@ -4,5 +4,5 @@ build/
 pubspec.lock
 test/failures/
 
-# Phosphor SVGs: downloaded by tool/build_font.sh when needed.
+# Base SVGs: downloaded by tool/build_font.sh when needed.
 tool/svg/

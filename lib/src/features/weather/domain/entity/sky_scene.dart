@@ -104,9 +104,25 @@ final class SkyScene extends Equatable {
   /// Lit fraction of the moon's disc.
   double get moonIllumination => (1 - math.cos(2 * math.pi * moonAge)) / 2;
 
-  /// Stars show through a dark, mostly clear sky.
-  double get starVisibility =>
-      (1 - daylight) * (1 - _smoothstep(0.3, 0.85, cloudCover));
+  /// How much of the open sky shows between the clouds, 0..1: what lets the
+  /// sun, the moon and the stars through. A low grey sky (rain, drizzle,
+  /// snow, a storm) or dense fog hides them all; scattered clouds only part
+  /// of the time.
+  double get orbVisibility {
+    final double precipitation = math.max(rain, math.max(snow, storm));
+    return (1 - _smoothstep(0.3, 0.8, cloudCover)) *
+        (1 - _smoothstep(0, 0.15, precipitation)) *
+        (1 - _smoothstep(0.3, 0.8, fog));
+  }
+
+  /// Stars show only at night, and only through open sky.
+  double get starVisibility => (1 - daylight) * orbVisibility;
+
+  /// Whether the sky reads dark (night, a storm, or a clear blue day), so
+  /// text and status bar icons over it go light. Grey overcast or fog by day
+  /// is bright and takes dark text.
+  bool get darkSky =>
+      daylight < 0.45 || storm > 0.4 || (cloudCover < 0.6 && fog < 0.5);
 
   static const double _synodicMonth = 29.530588853;
 

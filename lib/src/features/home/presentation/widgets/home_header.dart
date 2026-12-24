@@ -1,12 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/widgets/app_glyph.dart';
 import 'package:roadway/src/core/ui/widgets/pressable.dart';
 import 'package:roadway/src/features/home/domain/entity/home_snapshot.dart';
 import 'package:roadway/src/features/home/presentation/widgets/home_labels.dart';
+import 'package:roadway/src/features/weather/presentation/cubit/weather_cubit.dart';
+import 'package:roadway/src/features/weather/presentation/widgets/weather_sky.dart';
 
-/// The pinned top of the home: a search pill and the place categories. A
-/// hairline and a soft shadow appear once content scrolls under it.
+/// The pinned top of the home: the live sky where the traveller is (with the
+/// temperature and what the sky is doing), a search pill and the place
+/// categories. A hairline and a soft shadow appear once content scrolls
+/// under it.
 final class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
   const HomeHeaderDelegate({
     required this.topInset,
@@ -22,11 +27,13 @@ final class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
   final VoidCallback onSearch;
   final ValueChanged<PlaceCategory> onCategory;
 
+  static const double _top = 8;
+  static const double _line = 26;
   static const double _pill = 60;
   static const double _strip = 78;
 
   @override
-  double get maxExtent => topInset + 10 + _pill + 8 + _strip + 6;
+  double get maxExtent => topInset + _top + _line + 6 + _pill + 8 + _strip + 6;
 
   @override
   double get minExtent => maxExtent;
@@ -38,74 +45,99 @@ final class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) {
     final RoadwayPalette palette = context.palette;
+    final WeatherCubit? weather = sl.isRegistered<WeatherCubit>()
+        ? sl<WeatherCubit>()
+        : null;
+    final double pillTop = topInset + _top + _line + 6;
     return _ScrolledUnder(
       scrolled: overlapsContent || shrinkOffset > 0,
-      child: Padding(
-        padding: EdgeInsets.only(top: topInset + 10),
-        child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SizedBox(
-                height: _pill,
-                child: _SearchPill(
-                  vehicleName: vehicleName,
-                  onPressed: onSearch,
+      child: LiveWeatherSky(
+        cubit: weather,
+        // The sky melts into the background behind the pill, so the
+        // categories sit on the plain background in both themes.
+        layout: SkyLayout(
+          fadeFrom: pillTop + _pill * 0.35,
+          fadeTo: pillTop + _pill + 6,
+          orbTop: topInset + _top + _line / 2,
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(top: topInset + _top),
+          child: Column(
+            children: <Widget>[
+              SizedBox(
+                height: _line,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 24, right: 64),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: WeatherSkyLine(cubit: weather),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: _strip,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                itemCount: categories.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 30),
-                itemBuilder: (BuildContext context, int index) {
-                  final PlaceCategory category = categories[index];
-                  return Pressable(
-                    pressedScale: 0.92,
-                    onPressed: () => onCategory(category),
-                    semanticLabel: category.label,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        // Each place type in its own color, as on the map.
-                        Container(
-                          width: 40,
-                          height: 40,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: category
-                                .color(palette)
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: AppGlyphIcon(
-                            category.glyph,
-                            size: 24,
-                            color: category.color(palette),
-                            accent: category
-                                .color(palette)
-                                .withValues(alpha: 0.35),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          category.label,
-                          style: context.textTheme.labelMedium!.copyWith(
-                            color: palette.inkMuted,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: SizedBox(
+                  height: _pill,
+                  child: _SearchPill(
+                    vehicleName: vehicleName,
+                    onPressed: onSearch,
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              SizedBox(
+                height: _strip,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  itemCount: categories.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 30),
+                  itemBuilder: (BuildContext context, int index) {
+                    final PlaceCategory category = categories[index];
+                    return Pressable(
+                      pressedScale: 0.92,
+                      onPressed: () => onCategory(category),
+                      semanticLabel: category.label,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          // Each place type in its own color, as on the map.
+                          Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: category
+                                  .color(palette)
+                                  .withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: AppGlyphIcon(
+                              category.glyph,
+                              size: 24,
+                              color: category.color(palette),
+                              accent: category
+                                  .color(palette)
+                                  .withValues(alpha: 0.35),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            category.label,
+                            style: context.textTheme.labelMedium!.copyWith(
+                              color: palette.inkMuted,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

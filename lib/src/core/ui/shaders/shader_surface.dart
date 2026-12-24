@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 /// in pubspec.yaml). Each program is compiled once and shared.
 enum AppShader {
   reliefMap('shaders/relief_map.frag'),
-  vehicle('shaders/vehicle.frag');
+  vehicle('shaders/vehicle.frag'),
+  sky('shaders/sky.frag');
 
   const AppShader(this.asset);
 

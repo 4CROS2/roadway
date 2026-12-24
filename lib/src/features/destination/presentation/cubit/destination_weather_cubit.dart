@@ -54,11 +54,16 @@ class DestinationWeatherCubit extends Cubit<DestinationWeatherState> {
         wait < const Duration(minutes: 1) ? const Duration(minutes: 1) : wait,
         () => unawaited(load()),
       );
-    } on WeatherUnavailable {
+    } on WeatherUnavailable catch (error) {
       if (isClosed) return;
       // A forecast already shown stays; it is at most a few minutes old.
       if (state.report == null) {
-        emit(state.copyWith(status: DestinationWeatherStatus.unavailable));
+        emit(
+          state.copyWith(
+            status: DestinationWeatherStatus.unavailable,
+            failure: () => error.detail,
+          ),
+        );
       }
     }
   }

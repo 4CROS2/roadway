@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
@@ -49,6 +50,7 @@ class DestinationForecast extends StatelessWidget {
             DestinationWeatherStatus.loading => const _Loading(),
             DestinationWeatherStatus.unavailable => _Unavailable(
               onRetry: context.read<DestinationWeatherCubit>().load,
+              detail: kDebugMode ? state.failure : null,
             ),
             DestinationWeatherStatus.ready => _Ready(state: state),
           },
@@ -174,8 +176,8 @@ class _Ready extends StatelessWidget {
                       TextSpan(
                         text: arrival == null
                             ? '\nEl pronóstico por horas aún no llega tan lejos.'
-                            : '\nCon ${arrival.description.toLowerCase()}'
-                                  '${arrival.temperature == null ? '' : ' y ${Formatters.degrees(arrival.temperature!)}'}.',
+                            : '\nAllá: ${arrival.description.toLowerCase()}'
+                                  '${arrival.temperature == null ? '' : ', ${Formatters.degrees(arrival.temperature!)}'}.',
                       ),
                     ],
                   ),
@@ -354,9 +356,12 @@ class _Loading extends StatelessWidget {
 }
 
 class _Unavailable extends StatelessWidget {
-  const _Unavailable({required this.onRetry});
+  const _Unavailable({required this.onRetry, this.detail});
 
   final VoidCallback onRetry;
+
+  /// The failure, shown in debug builds only.
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -370,7 +375,9 @@ class _Unavailable extends StatelessWidget {
           const SizedBox(width: 18),
           Expanded(
             child: Text(
-              'El pronóstico no está disponible ahora.',
+              detail == null
+                  ? 'El pronóstico no está disponible ahora.'
+                  : 'El pronóstico no está disponible ahora. ($detail)',
               style: text.bodyMedium!.copyWith(color: palette.inkMuted),
             ),
           ),

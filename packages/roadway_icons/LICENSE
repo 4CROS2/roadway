@@ -1,10 +1,12 @@
-roadway_icons bundles glyphs derived from Phosphor Icons
-(https://phosphoricons.com, @phosphor-icons/core 2.1.1, duotone weight):
-fonts/RoadwayIcons.ttf and tool/svg/*.svg.
+roadway_icons bundles glyphs derived from the free stroke-rounded icon set
+@hugeicons/core-free-icons 4.5.1 (MIT): fonts/RoadwayIcons.ttf, the SVGs
+fetched into tool/svg/ and the fill shapes in tool/custom/ traced from them.
+The fill (secondary) layers, tool/custom/circle-half.svg and the build tooling
+are Roadway's own work. The notice below must ship with those glyphs.
 
 MIT License
 
-Copyright (c) 2023 Phosphor Icons
+Copyright (c) 2025 Hugeicons
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

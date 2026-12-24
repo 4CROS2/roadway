@@ -1,0 +1,4 @@
+<!-- Fill layer for base icon CloudSnowIcon: the cloud closed across its open bottom. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <path d="M4.89 17C3.18 16.23 2 14.57 2 12.63C2 10.13 3.98 8.07 6.52 7.84C6.76 5.13 9.12 3 12 3C15.04 3 17.5 5.37 17.5 8.3C17.5 8.46 17.49 8.62 17.48 8.78L17.5 8.78C19.99 8.78 22 10.72 22 13.12C22 14.82 20.98 16.29 19.5 17Z"/>
+</svg>

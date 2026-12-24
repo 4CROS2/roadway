@@ -96,6 +96,12 @@ class _HomeViewState extends State<HomeView>
 
   void _openSearch() => context.go('/search');
 
+  /// Lodging has its own screen; routes, fuel and charging open the planner.
+  void _openCategory(PlaceCategory category) => switch (category) {
+    PlaceCategory.lodging => context.push('/home/lodging'),
+    _ => _openSearch(),
+  };
+
   void _openDestination(Destination destination) =>
       context.push('/home/destination/${destination.id}');
 
@@ -121,7 +127,7 @@ class _HomeViewState extends State<HomeView>
             vehicleName: snapshot.vehicle.model,
             categories: snapshot.categories,
             onSearch: _openSearch,
-            onCategory: (_) => _openSearch(),
+            onCategory: _openCategory,
           ),
         ),
         SliverList.list(

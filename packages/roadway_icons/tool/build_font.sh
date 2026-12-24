@@ -1,47 +1,46 @@
 #!/usr/bin/env bash
 # Regenerates fonts/RoadwayIcons.ttf and lib/src/roadway_icons.g.dart.
 #
-#   tool/build_font.sh            # build from the SVGs in tool/svg/
-#   tool/build_font.sh --fetch    # also (re)copy SVGs listed in icons.txt
-#                                 # from @phosphor-icons/core (npm)
+#   tool/build_font.sh            # build; fetches missing base SVGs
+#   tool/build_font.sh --fetch    # also re-fetch every base SVG listed in
+#                                 # icons.txt (stock/<Name>) from npm
 #
-# Needs python3 (fontTools is installed into a throwaway venv) and, with
-# --fetch, npm. Override the venv location with ROADWAY_ICONS_VENV.
+# Needs python3 (fontTools and skia-pathops are installed into a throwaway
+# venv) and, when fetching, npm. Override the venv location with
+# ROADWAY_ICONS_VENV. Base art license: see LICENSE.
 set -euo pipefail
 
-PHOSPHOR_VERSION="2.1.1"
+BASE_PACKAGE="@hugeicons/core-free-icons@4.5.1"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SVG_DIR="$ROOT/tool/svg"
 VENV="${ROADWAY_ICONS_VENV:-${TMPDIR:-/tmp}/roadway_icons_venv}"
 
+if [[ ! -x "$VENV/bin/python" ]]; then
+  python3 -m venv "$VENV"
+fi
+"$VENV/bin/python" -c 'import fontTools, pathops' 2>/dev/null \
+  || "$VENV/bin/pip" install --quiet --disable-pip-version-check \
+    'fonttools>=4.50' 'skia-pathops>=0.8'
+
 need_fetch=false
 [[ "${1:-}" == "--fetch" ]] && need_fetch=true
-while read -r dart src; do
+while read -r dart src _; do
   [[ -z "${dart:-}" || "$dart" == \#* ]] && continue
-  [[ -f "$SVG_DIR/$src-duotone.svg" ]] || need_fetch=true
+  [[ "$src" == stock/* ]] || continue
+  [[ -f "$SVG_DIR/${src#stock/}.svg" ]] || need_fetch=true
 done < "$ROOT/tool/icons.txt"
 
 if $need_fetch; then
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
   for attempt in 1 2 3; do
-    (cd "$work" && npm pack "@phosphor-icons/core@$PHOSPHOR_VERSION" --silent >/dev/null) && break
+    (cd "$work" && npm pack "$BASE_PACKAGE" --silent >/dev/null) && break
     echo "npm pack failed (attempt $attempt), retrying..." >&2
     sleep 3
   done
-  tar xzf "$work"/phosphor-icons-core-*.tgz -C "$work"
-  mkdir -p "$SVG_DIR"
-  while read -r dart src; do
-    [[ -z "${dart:-}" || "$dart" == \#* ]] && continue
-    cp "$work/package/assets/duotone/$src-duotone.svg" "$SVG_DIR/"
-  done < "$ROOT/tool/icons.txt"
+  tar xzf "$work"/*.tgz -C "$work"
+  "$VENV/bin/python" -I "$ROOT/tool/build_font.py" "$ROOT" --import "$work/package"
 fi
-
-if [[ ! -x "$VENV/bin/python" ]]; then
-  python3 -m venv "$VENV"
-fi
-"$VENV/bin/python" -c 'import fontTools' 2>/dev/null \
-  || "$VENV/bin/pip" install --quiet --disable-pip-version-check 'fonttools>=4.50'
 
 "$VENV/bin/python" -I "$ROOT/tool/build_font.py" "$ROOT"
 
