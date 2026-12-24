@@ -68,6 +68,9 @@ final class _Catalog implements VehicleCatalogRepository {
   }
 
   @override
+  Future<List<String>> popularMakes() async => <String>['Toyota'];
+
+  @override
   Future<List<String>> models({
     required String make,
     required int year,

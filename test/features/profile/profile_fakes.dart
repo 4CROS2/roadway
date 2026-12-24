@@ -98,6 +98,9 @@ final class FakeCatalog implements VehicleCatalogRepository {
   }
 
   @override
+  Future<List<String>> popularMakes() async => <String>['Renault'];
+
+  @override
   Future<List<String>> models({
     required String make,
     required int year,

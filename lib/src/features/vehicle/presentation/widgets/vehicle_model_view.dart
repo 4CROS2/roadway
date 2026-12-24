@@ -139,14 +139,16 @@ class _VehicleModelViewState extends State<VehicleModelView>
     super.dispose();
   }
 
+  // The car follows the finger: dragging right turns its near side right,
+  // as if pushing the turntable.
   void _onDragUpdate(DragUpdateDetails details, double width) {
     _yaw.stop();
-    _yaw.value -= details.delta.dx / width * math.pi;
+    _yaw.value += details.delta.dx / width * math.pi;
   }
 
   void _onDragEnd(DragEndDetails details, double width) {
     final double velocity =
-        -details.velocity.pixelsPerSecond.dx / width * math.pi;
+        details.velocity.pixelsPerSecond.dx / width * math.pi;
     if (velocity.abs() < 0.05) return;
     _yaw.animateWith(FrictionSimulation(0.12, _yaw.value, velocity));
   }

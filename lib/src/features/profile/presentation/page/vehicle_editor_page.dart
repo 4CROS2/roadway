@@ -120,6 +120,9 @@ class _VehicleEditorView extends StatelessWidget {
                             items: state.makes!,
                             labelOf: (String m) => m,
                             selected: state.make,
+                            featured: state.popularMakes,
+                            allTitle: 'Todas las marcas',
+                            custom: (String typed) => typed,
                           );
                           if (make != null) cubit.makeChosen(make);
                         },
@@ -141,6 +144,12 @@ class _VehicleEditorView extends StatelessWidget {
                             items: state.models!,
                             labelOf: (String m) => m,
                             selected: state.model,
+                            // Models newer than the catalog, or makes it
+                            // has no models for, are typed.
+                            custom: (String typed) => typed,
+                            emptyHint:
+                                'No tenemos modelos de ${state.make} '
+                                '${state.year}. Escribe el tuyo arriba.',
                           );
                           if (chosen != null) {
                             await cubit.modelChosen(chosen);

@@ -117,9 +117,11 @@ class RegisterCubit extends Cubit<RegisterState> {
     emit(state.copyWith(loadingCatalog: true));
     try {
       final List<String> makes = await _catalog.makes();
+      final List<String> popular = await _catalog.popularMakes();
       emit(
         state.copyWith(
           makes: () => makes,
+          popularMakes: popular,
           loadingCatalog: false,
           catalogDown: makes.isEmpty,
         ),

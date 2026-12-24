@@ -31,6 +31,7 @@ final class RegisterState extends Equatable {
     this.energy = EnergySource.gasoline,
     this.specs,
     this.makes,
+    this.popularMakes = const <String>[],
     this.models,
     this.loadingCatalog = false,
     this.catalogDown = false,
@@ -60,6 +61,9 @@ final class RegisterState extends Equatable {
   /// What the catalog knows of the chosen model, once picked.
   final CatalogSpecs? specs;
   final List<String>? makes;
+
+  /// The makes to list first in the picker.
+  final List<String> popularMakes;
   final List<String>? models;
   final bool loadingCatalog;
 
@@ -117,6 +121,7 @@ final class RegisterState extends Equatable {
     EnergySource? energy,
     CatalogSpecs? Function()? specs,
     List<String>? Function()? makes,
+    List<String>? popularMakes,
     List<String>? Function()? models,
     bool? loadingCatalog,
     bool? catalogDown,
@@ -137,6 +142,7 @@ final class RegisterState extends Equatable {
     energy: energy ?? this.energy,
     specs: specs == null ? this.specs : specs(),
     makes: makes == null ? this.makes : makes(),
+    popularMakes: popularMakes ?? this.popularMakes,
     models: models == null ? this.models : models(),
     loadingCatalog: loadingCatalog ?? this.loadingCatalog,
     catalogDown: catalogDown ?? this.catalogDown,
@@ -160,6 +166,7 @@ final class RegisterState extends Equatable {
     energy,
     specs,
     makes,
+    popularMakes,
     models,
     loadingCatalog,
     catalogDown,

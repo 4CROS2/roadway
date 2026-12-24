@@ -22,15 +22,37 @@ final class RoadwayApiCatalogRepository implements VehicleCatalogRepository {
   final HttpClient _client;
 
   List<String>? _makes;
+  List<String>? _popular;
   final Map<String, List<String>> _models = <String, List<String>>{};
 
   /// km/L per US mpg.
   static const double _kmPerLitrePerMpg = 0.425144;
 
   @override
-  Future<List<String>> makes() async => _makes ??= _names(
-    await _get('/api/catalog/makes', const <String, String>{}),
-  );
+  Future<List<String>> makes() async {
+    await _loadMakes();
+    return _makes!;
+  }
+
+  @override
+  Future<List<String>> popularMakes() async {
+    await _loadMakes();
+    return _popular!;
+  }
+
+  /// One request serves both lists for the session.
+  Future<void> _loadMakes() async {
+    if (_makes != null) return;
+    final Object? data = await _get(
+      '/api/catalog/makes',
+      const <String, String>{},
+    );
+    _popular = _names(<Object?>[
+      for (final Object? item in (data as List<Object?>?) ?? const <Object?>[])
+        if ((item as Map<String, Object?>?)?['popular'] == true) item,
+    ]);
+    _makes = _names(data);
+  }
 
   @override
   Future<List<String>> models({required String make, required int year}) async {

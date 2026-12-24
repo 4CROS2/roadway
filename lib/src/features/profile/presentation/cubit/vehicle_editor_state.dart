@@ -15,6 +15,7 @@ final class VehicleEditorState extends Equatable {
     this.capacity,
     this.efficiency,
     this.makes,
+    this.popularMakes = const <String>[],
     this.models,
     this.loadingCatalog = false,
     this.catalogDown = false,
@@ -59,6 +60,9 @@ final class VehicleEditorState extends Equatable {
   /// km per litre (kWh) set by the traveller.
   final double? efficiency;
   final List<String>? makes;
+
+  /// The makes to list first in the picker.
+  final List<String> popularMakes;
   final List<String>? models;
   final bool loadingCatalog;
 
@@ -119,6 +123,7 @@ final class VehicleEditorState extends Equatable {
     ValueGetter<double?>? capacity,
     ValueGetter<double?>? efficiency,
     ValueGetter<List<String>?>? makes,
+    List<String>? popularMakes,
     ValueGetter<List<String>?>? models,
     bool? loadingCatalog,
     bool? catalogDown,
@@ -135,6 +140,7 @@ final class VehicleEditorState extends Equatable {
     capacity: capacity == null ? this.capacity : capacity(),
     efficiency: efficiency == null ? this.efficiency : efficiency(),
     makes: makes == null ? this.makes : makes(),
+    popularMakes: popularMakes ?? this.popularMakes,
     models: models == null ? this.models : models(),
     loadingCatalog: loadingCatalog ?? this.loadingCatalog,
     catalogDown: catalogDown ?? this.catalogDown,
@@ -154,6 +160,7 @@ final class VehicleEditorState extends Equatable {
     capacity,
     efficiency,
     makes,
+    popularMakes,
     models,
     loadingCatalog,
     catalogDown,
