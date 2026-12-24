@@ -138,6 +138,38 @@ class PlannerCubit extends Cubit<PlannerState> {
   void setReturn(DateTime returnAt) =>
       _edit(state.copyWith(returnAt: () => returnAt));
 
+  /// Loads a trip planned before (a saved one) and plans it again, with
+  /// today's traffic and weather. A departure already past leaves now,
+  /// keeping the same time away on a round trip.
+  Future<void> replan({
+    required PlannerPlace origin,
+    required PlannerPlace destination,
+    required TripKind kind,
+    DateTime? departure,
+    DateTime? returnAt,
+  }) {
+    final DateTime at = now;
+    final bool past = departure == null || !departure.isAfter(at);
+    DateTime? back;
+    if (kind == TripKind.roundTrip) {
+      final Duration away = returnAt != null && departure != null
+          ? returnAt.difference(departure)
+          : const Duration(days: 2);
+      back = past ? at.add(away) : returnAt;
+    }
+    _edit(
+      state.copyWith(
+        origin: () => origin,
+        followsLocation: false,
+        destination: () => destination,
+        kind: kind,
+        departure: () => past ? null : departure,
+        returnAt: () => back,
+      ),
+    );
+    return plan();
+  }
+
   /// Plans the trip, or shows what is missing.
   Future<void> plan() async {
     final Map<PlannerField, String> errors = validate(state, now);

@@ -15,6 +15,6 @@ void main() {
         .toList(growable: false);
 
     // Assert
-    expect(paths, <String>['/home', '/search', '/profile']);
+    expect(paths, <String>['/home', '/search', '/trips', '/profile']);
   });
 }

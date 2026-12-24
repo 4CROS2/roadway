@@ -81,6 +81,13 @@ abstract final class Formatters {
   /// "22°".
   static String degrees(double celsius) => '${celsius.round()}°';
 
+  /// "24 dic"; with [year], "24 dic 2026" (local time).
+  static String date(DateTime value, {bool year = false}) {
+    final DateTime local = value.toLocal();
+    final String day = '${local.day} ${_months[local.month - 1]}';
+    return year ? '$day ${local.year}' : day;
+  }
+
   /// "18–22 dic", or "28 nov – 2 dic" across months.
   static String dateRange(DateTime start, DateTime end) {
     final String endText = '${end.day} ${_months[end.month - 1]}';

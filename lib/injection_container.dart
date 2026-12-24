@@ -7,6 +7,7 @@ import 'package:roadway/src/features/places/presentation/injection/injection_con
 import 'package:roadway/src/features/planner/presentation/injection/injection_container.dart';
 import 'package:roadway/src/features/profile/presentation/injection/injection_container.dart';
 import 'package:roadway/src/features/shell/presentation/injection/injection_container.dart';
+import 'package:roadway/src/features/trips/presentation/injection/injection_container.dart';
 import 'package:roadway/src/features/weather/presentation/injection/injection_container.dart';
 import 'package:roadway/src/core/environment/injection_container.dart';
 
@@ -22,5 +23,6 @@ Future<void> injectionContainer() async {
   initializeWeatherDependencies();
   initializePlacesDependencies();
   initializePlannerDependencies();
+  initializeTripsDependencies();
   initializeShellDependencies();
 }

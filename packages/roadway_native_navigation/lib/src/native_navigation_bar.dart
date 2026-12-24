@@ -22,6 +22,7 @@ enum NativeNavigationIcon {
   add,
   chart,
   group,
+  trips,
 }
 
 /// Builds the Flutter navigation bar used where the native one is not.
@@ -365,6 +366,7 @@ String _symbolName(NativeNavigationIcon icon) => switch (icon) {
   NativeNavigationIcon.add => 'plus',
   NativeNavigationIcon.chart => 'chart.bar',
   NativeNavigationIcon.group => 'person.2',
+  NativeNavigationIcon.trips => 'suitcase.rolling',
 };
 
 Future<Uint8List> _resizeIcon(Uint8List bytes) async {

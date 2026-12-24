@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:roadway/injection_container.dart';
-import 'package:roadway/src/core/constants/images.dart';
 import 'package:roadway/src/features/shell/presentation/cubit/tab_history_cubit.dart';
 import 'package:roadway/src/features/shell/presentation/widgets/roadway_tab_bar.dart';
 import 'package:roadway_icons/roadway_icons.dart';
@@ -117,9 +116,8 @@ class _ShellState extends State<Shell> {
                   label: 'Buscar',
                   icon: NativeNavigationIcon.search,
                 ),
+                .new(icon: .trips, label: 'Viajes'),
                 .new(icon: .profile, label: 'Perfil'),
-                .new(label: 'Custom', iconAsset: AppImages.coffee.path),
-                //.new(icon: .favorites, label: 'Favoritos'),
               ],
               selectedIndex: widget.child.currentIndex,
               onItemSelected: _onTab,
@@ -128,8 +126,8 @@ class _ShellState extends State<Shell> {
                 icons: const <DuotoneIconData?>[
                   RoadwayIcons.house,
                   RoadwayIcons.search,
+                  RoadwayIcons.map,
                   RoadwayIcons.userCircle,
-                  RoadwayIcons.coffee,
                 ],
                 selectedIndex: selected,
                 onSelected: onSelected,

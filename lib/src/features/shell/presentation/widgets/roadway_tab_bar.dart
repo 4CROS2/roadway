@@ -250,6 +250,7 @@ class _Tab extends StatelessWidget {
           NativeNavigationIcon.add => RoadwayIcons.plus,
           NativeNavigationIcon.chart => RoadwayIcons.gauge,
           NativeNavigationIcon.group => RoadwayIcons.userCircle,
+          NativeNavigationIcon.trips => RoadwayIcons.route,
         };
     // Selecting pours the accent fill in and pops the icon; at rest the fill
     // is a faint shade of the outline.

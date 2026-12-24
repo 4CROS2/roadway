@@ -6,6 +6,7 @@ import 'package:roadway/src/features/places/presentation/page/places_routes.dart
 import 'package:roadway/src/features/profile/presentation/page/profile_page.dart';
 import 'package:roadway/src/features/profile/presentation/page/profile_routes.dart';
 import 'package:roadway/src/features/search/presentation/page/search_page.dart';
+import 'package:roadway/src/features/trips/presentation/page/trips_page.dart';
 
 class ShellBranches {
   static final List<Branch> _all = <Branch>[
@@ -23,6 +24,7 @@ class ShellBranches {
       ],
     ),
     .register(path: '/search', builder: (_, _) => const SearchPage()),
+    .register(path: '/trips', builder: (_, _) => const TripsPage()),
     .register(
       path: '/profile',
       builder: (_, _) => const ProfilePage(),
