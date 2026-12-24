@@ -307,6 +307,28 @@ class _PlannerView extends StatelessWidget {
       case PlannerStatus.planned:
         final TripPlan plan = state.plan!;
         final LegPlan leg = state.shownLeg ?? plan.outbound;
+        if (leg.options.isEmpty) {
+          // Only the drive back can come empty: the outbound always has one.
+          return <Widget>[
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+              sliver: SliverList.list(
+                children: <Widget>[
+                  _LegToggle(
+                    showingReturn: state.showingReturn,
+                    onChanged: planner.showReturn,
+                  ),
+                  const SizedBox(height: 14),
+                  const _InfoNote(
+                    icon: RoadwayIcons.route,
+                    message:
+                        'No encontramos una ruta de regreso para esa hora.',
+                  ),
+                ],
+              ),
+            ),
+          ];
+        }
         final int selected = state.shownIndex.clamp(0, leg.options.length - 1);
         final RouteOption option = leg.options[selected];
         return <Widget>[

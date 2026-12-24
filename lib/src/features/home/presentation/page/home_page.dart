@@ -99,6 +99,8 @@ class _HomeViewState extends State<HomeView>
   /// Lodging has its own screen; routes, fuel and charging open the planner.
   void _openCategory(PlaceCategory category) => switch (category) {
     PlaceCategory.lodging => context.push('/home/lodging'),
+    PlaceCategory.fuel => context.push('/home/fuel'),
+    PlaceCategory.evCharging => context.push('/home/charging'),
     _ => _openSearch(),
   };
 

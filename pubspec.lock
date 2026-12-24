@@ -912,9 +912,11 @@ packages:
   roadway_icons:
     dependency: "direct main"
     description:
-      path: "packages/roadway_icons"
-      relative: true
-    source: path
+      path: "."
+      ref: "v0.1.0"
+      resolved-ref: e8332d9e893200fc15394e2149604b5c621ab3f3
+      url: "git@github.com:4CROS2/roadway_icons.git"
+    source: git
     version: "0.1.0"
   roadway_native_navigation:
     dependency: "direct main"

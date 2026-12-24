@@ -22,8 +22,11 @@ dependencies:
   flutter_svg: ^2.3.0
   roadway_native_navigation:
     path: packages/roadway_native_navigation
+  # Private repository (SSH); bump the tag to update.
   roadway_icons:
-    path: packages/roadway_icons
+    git:
+      url: git@github.com:4CROS2/roadway_icons.git
+      ref: v0.1.0
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
   mapbox_maps_flutter: ^3.36.0

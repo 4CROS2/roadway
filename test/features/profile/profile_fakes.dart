@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/entities/measures.dart';
 import 'package:roadway/src/features/auth/domain/entity/auth_user.dart';
 import 'package:roadway/src/features/auth/domain/repository/auth_repository.dart';
 import 'package:roadway/src/features/profile/domain/entity/travel_preferences.dart';
@@ -97,8 +98,10 @@ final class FakeCatalog implements VehicleCatalogRepository {
   }
 
   @override
-  Future<List<String>> models({required String make, required int year}) async =>
-      make == 'Nissan'
+  Future<List<String>> models({
+    required String make,
+    required int year,
+  }) async => make == 'Nissan'
       ? <String>['Qashqai', 'Kicks']
       : <String>['Duster', 'Stepway'];
 
@@ -112,9 +115,7 @@ final class FakeCatalog implements VehicleCatalogRepository {
 
 final class FakeTravelPreferencesRepository
     implements TravelPreferencesRepository {
-  FakeTravelPreferencesRepository([
-    this.stored = const TravelPreferences(),
-  ]);
+  FakeTravelPreferencesRepository([this.stored = const TravelPreferences()]);
 
   TravelPreferences stored;
   bool failSaves = false;
