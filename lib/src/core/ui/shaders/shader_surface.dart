@@ -7,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 enum AppShader {
   reliefMap('shaders/relief_map.frag'),
   vehicle('shaders/vehicle.frag'),
-  sky('shaders/sky.frag');
+  sky('shaders/sky.frag'),
+  roadSign('shaders/road_sign.frag');
 
   const AppShader(this.asset);
 
@@ -16,8 +17,15 @@ enum AppShader {
   static final Map<AppShader, Future<ui.FragmentProgram>> _programs =
       <AppShader, Future<ui.FragmentProgram>>{};
 
-  Future<ui.FragmentProgram> load() =>
-      _programs.putIfAbsent(this, () => ui.FragmentProgram.fromAsset(asset));
+  Future<ui.FragmentProgram> load() => _programs.putIfAbsent(this, () async {
+    try {
+      return await ui.FragmentProgram.fromAsset(asset);
+    } on Object {
+      // Not kept, so the next request tries again.
+      _programs.remove(this)?.ignore();
+      rethrow;
+    }
+  });
 }
 
 /// Writes uniforms in declaration order, so a shader's Dart side reads like

@@ -110,6 +110,27 @@ final class PlannerState extends Equatable {
           (chosenReturn?.tollsUnpriced ?? 0) >
       0;
 
+  /// The shown leg as a drive to start, with its chosen route.
+  (TripPlanRequest, RouteOption)? get drive {
+    final RouteOption? route = showingReturn ? chosenReturn : chosenOutbound;
+    if ((route, origin, destination, vehicle) case (
+      final RouteOption route,
+      final PlannerPlace origin,
+      final PlannerPlace destination,
+      final Vehicle vehicle,
+    ) when route.path.length >= 2) {
+      return (
+        TripPlanRequest(
+          origin: showingReturn ? destination : origin,
+          destination: showingReturn ? origin : destination,
+          vehicle: vehicle,
+        ),
+        route,
+      );
+    }
+    return null;
+  }
+
   static RouteOption? _at(LegPlan? leg, int index) {
     if (leg == null || leg.options.isEmpty) return null;
     return leg.options[index.clamp(0, leg.options.length - 1)];

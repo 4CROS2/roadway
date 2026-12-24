@@ -6,6 +6,7 @@ import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/formatters.dart';
 import 'package:roadway/src/core/ui/widgets/form_controls.dart';
+import 'package:roadway/src/core/ui/widgets/numeric_text.dart';
 import 'package:roadway/src/core/ui/widgets/pressable.dart';
 import 'package:roadway/src/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:roadway/src/features/auth/presentation/widgets/auth_failure_note.dart';
@@ -235,6 +236,7 @@ class _VehicleEditorView extends StatelessWidget {
                 value:
                     '${Formatters.integer(draft.capacity)} '
                     '${draft.energy.capacityUnit}',
+                amount: draft.capacity,
                 onDecrease: () => cubit.adjustCapacity(-1),
                 onIncrease: () => cubit.adjustCapacity(1),
               ),
@@ -246,6 +248,7 @@ class _VehicleEditorView extends StatelessWidget {
                 value:
                     '${Formatters.decimal(draft.efficiency)} '
                     '${draft.energy.efficiencyUnit}',
+                amount: draft.efficiency,
                 onDecrease: () => cubit.adjustEfficiency(-1),
                 onIncrease: () => cubit.adjustEfficiency(1),
               ),
@@ -255,7 +258,11 @@ class _VehicleEditorView extends StatelessWidget {
                 tone: palette.routes,
                 title: 'Autonomía',
                 detail: 'Con el tanque lleno',
-                value: '${Formatters.kilometers(draft.range)} km',
+                trailing: NumericText(
+                  '${Formatters.kilometers(draft.range)} km',
+                  value: draft.range.value,
+                  style: text.figure.copyWith(color: palette.ink),
+                ),
               ),
             ],
           ),
@@ -418,6 +425,7 @@ class _Stepper extends StatelessWidget {
     required this.tone,
     required this.label,
     required this.value,
+    required this.amount,
     required this.onDecrease,
     required this.onIncrease,
   });
@@ -426,6 +434,9 @@ class _Stepper extends StatelessWidget {
   final Color tone;
   final String label;
   final String value;
+
+  /// The figure in [value], so its digits roll the right way.
+  final double amount;
   final VoidCallback onDecrease;
   final VoidCallback onIncrease;
 
@@ -464,7 +475,11 @@ class _Stepper extends StatelessWidget {
                     label,
                     style: text.bodySmall!.copyWith(color: palette.inkMuted),
                   ),
-                  Text(value, style: text.figure.copyWith(color: palette.ink)),
+                  NumericText(
+                    value,
+                    value: amount,
+                    style: text.figure.copyWith(color: palette.ink),
+                  ),
                 ],
               ),
             ),

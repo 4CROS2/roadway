@@ -37,6 +37,8 @@ dependencies:
   url_launcher: ^6.3.3
   replay_bloc: ^0.3.2
   intl: ^0.20.3
+  sensors_plus: ^7.1.1
+  wakelock_plus: ^1.8.0
 
 dev_dependencies:
   flutter_test:
@@ -61,3 +63,4 @@ flutter:
     - shaders/relief_map.frag
     - shaders/vehicle.frag
     - shaders/sky.frag
+    - shaders/road_sign.frag

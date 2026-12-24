@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:roadway/src/core/entities/measures.dart';
+import 'package:roadway/src/core/entities/road_sign.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/core/geo/polyline_codec.dart';
 import 'package:roadway/src/features/planner/domain/entity/planner_place.dart';
@@ -342,6 +343,15 @@ final class RoadwayApiPlannerRepository implements PlannerRepository {
               message: alert['message'] as String? ?? '',
               from: DateTime.parse(alert['from']! as String),
               warning: alert['severity'] == 'warning',
+            ),
+      ],
+      jams: <RouteJam>[
+        for (final Object? item in option['jams'] as List<Object?>? ?? [])
+          if (item case final _Json jam)
+            RouteJam(
+              from: (jam['from']! as num).toInt(),
+              to: (jam['to']! as num).toInt(),
+              level: JamLevel.fromKey(jam['level'] as String?),
             ),
       ],
       fastest: option['fastest'] as bool? ?? false,

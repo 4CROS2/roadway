@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roadway_native_navigation/roadway_native_navigation.dart';
 import 'package:roadway_native_navigation/src/native_navigation_bar.dart'
     show navigationConfigJson;
+import 'package:roadway_native_navigation/src/native_numeric_text.dart'
+    show numericTextConfigJson;
 
 const List<NativeNavigationItem> _items = <NativeNavigationItem>[
   NativeNavigationItem(label: 'Inicio', icon: NativeNavigationIcon.home),
@@ -120,5 +122,45 @@ void main() {
         (config['items']! as List<Object?>).single! as Map<String, Object?>;
     expect(item['icon'], isNull);
     expect(base64Decode(item['image']! as String), bytes);
+  });
+
+  testWidgets('shows the figure as Flutter text without native support', (
+    WidgetTester tester,
+  ) async {
+    for (final String text in <String>['50 L', '51 L']) {
+      await tester.pumpWidget(
+        MaterialApp(home: NativeNumericText(text, value: 50)),
+      );
+      expect(find.text(text), findsOneWidget);
+      expect(find.byType(UiKitView), findsNothing);
+    }
+  });
+
+  test('encodes the figure with its scaled style for the Swift bridge', () {
+    final Map<String, Object?> config = jsonDecode(
+      numericTextConfigJson(
+        text: '8,4 km/L',
+        value: 8.4,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.5,
+          color: Color(0xFF2563EB),
+        ),
+        textScaler: const TextScaler.linear(1.5),
+        fontAsset: 'assets/fonts/Font.ttf',
+      ),
+    ) as Map<String, Object?>;
+
+    expect(config.remove('baseline'), greaterThan(0));
+    expect(config, <String, Object?>{
+      'text': '8,4 km/L',
+      'value': 8.4,
+      'fontAsset': 'assets/fonts/Font.ttf',
+      'fontSize': 24,
+      'fontWeight': 600,
+      'letterSpacing': -0.5,
+      'color': 0xFF2563EB,
+    });
   });
 }

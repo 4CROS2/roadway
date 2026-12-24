@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/formatters.dart';
+import 'package:roadway/src/core/ui/widgets/numeric_text.dart';
 import 'package:roadway/src/features/destination/presentation/cubit/destination_weather_cubit.dart';
 import 'package:roadway/src/features/weather/domain/entity/weather_now.dart';
 import 'package:roadway/src/features/weather/domain/entity/weather_report.dart';
@@ -90,8 +91,9 @@ class _Ready extends StatelessWidget {
               SkyIcon(now.condition, day: day, size: 44),
               const SizedBox(width: 14),
               if (now.temperature case final double temperature) ...<Widget>[
-                Text(
+                NumericText(
                   Formatters.degrees(temperature),
+                  value: temperature,
                   style: text.displaySmall!.copyWith(
                     color: palette.ink,
                     fontWeight: FontWeight.w600,

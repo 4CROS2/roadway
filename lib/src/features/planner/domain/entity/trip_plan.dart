@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:roadway/src/core/entities/measures.dart';
+import 'package:roadway/src/core/entities/road_sign.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/features/weather/domain/entity/weather_now.dart';
 
@@ -112,6 +113,18 @@ final class RouteAlert extends Equatable {
   List<Object?> get props => <Object?>[kind, message, from, warning];
 }
 
+/// A slow stretch of a route: the vertices [from]..[to] of its path.
+final class RouteJam extends Equatable {
+  const RouteJam({required this.from, required this.to, required this.level});
+
+  final int from;
+  final int to;
+  final JamLevel level;
+
+  @override
+  List<Object?> get props => <Object?>[from, to, level];
+}
+
 /// One way to make a drive, fully costed.
 final class RouteOption extends Equatable {
   const RouteOption({
@@ -130,6 +143,7 @@ final class RouteOption extends Equatable {
     this.typical,
     this.weather,
     this.alerts = const <RouteAlert>[],
+    this.jams = const <RouteJam>[],
     this.fastest = false,
     this.cheapest = false,
   });
@@ -160,6 +174,9 @@ final class RouteOption extends Equatable {
   /// Weather along the route; null when the departure is too far ahead.
   final List<RouteWeather>? weather;
   final List<RouteAlert> alerts;
+
+  /// Where traffic is slow, in order.
+  final List<RouteJam> jams;
   final bool fastest;
   final bool cheapest;
 
@@ -180,6 +197,7 @@ final class RouteOption extends Equatable {
     cost,
     weather,
     alerts,
+    jams,
     fastest,
     cheapest,
   ];

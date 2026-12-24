@@ -10,9 +10,14 @@ public class RoadwayNativeNavigationPlugin: NSObject, FlutterPlugin {
       NativeNavigationBarFactory(),
       withId: "roadway_native_navigation/navigation_bar"
     )
-    // Dart looks the bridge up by name at runtime; referencing it here keeps
-    // the linker from stripping it.
+    registrar.register(
+      NativeNumericTextFactory(registrar: registrar),
+      withId: "roadway_native_navigation/numeric_text"
+    )
+    // Dart looks the bridges up by name at runtime; referencing them here keeps
+    // the linker from stripping them.
     _ = RoadwayNavigationBridge.self
+    _ = RoadwayNumericTextBridge.self
   }
 
   /// UIKit applies Liquid Glass on iOS 26+ when the app is built with the iOS 26

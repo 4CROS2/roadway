@@ -17,11 +17,15 @@ mixin ConnectionMixin {
 }
 
 class AppDatasourceImpl with ConnectionMixin implements AppDatasource {
+  static const int _maxValues = 500;
+
   @override
   Stream<Json> watchAppConfiguration() async* {
     final RowList result = await databases.listRows(
       databaseId: environment.databaseId,
       tableId: environment.appConfig,
+      // Without a limit, only the first 25 values arrive.
+      queries: <String>[Query.limit(_maxValues)],
     );
 
     final Json configuration = <String, dynamic>{

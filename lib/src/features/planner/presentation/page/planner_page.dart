@@ -1,13 +1,16 @@
 import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/formatters.dart';
 import 'package:roadway/src/core/ui/widgets/form_controls.dart';
+import 'package:roadway/src/core/ui/widgets/numeric_text.dart';
 import 'package:roadway/src/core/ui/widgets/pressable.dart';
 import 'package:roadway/src/features/destination/domain/entity/destination.dart';
+import 'package:roadway/src/features/drive/presentation/cubit/drive_cubit.dart';
 import 'package:roadway/src/features/home/presentation/cubit/home_cubit.dart';
 import 'package:roadway/src/features/location/presentation/cubit/vehicle_location_cubit.dart';
 import 'package:roadway/src/features/planner/domain/entity/planner_place.dart';
@@ -413,6 +416,16 @@ class _PlannerView extends StatelessWidget {
                 const SizedBox(height: 8),
                 _TripTotal(state: state),
                 const SizedBox(height: 16),
+                if (state.drive case (final request, final route)) ...<Widget>[
+                  PrimaryButton(
+                    label: 'Ir a la ruta',
+                    onPressed: () {
+                      sl<DriveCubit>().prepare(request, route);
+                      context.push('/drive');
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 _SaveButton(state: state, onSave: planner.save),
                 if (plan.sources.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 24),
@@ -752,8 +765,9 @@ class _TripTotal extends StatelessWidget {
               ],
             ),
           ),
-          Text(
+          NumericText(
             Formatters.money(state.totalCost!),
+            value: state.totalCost!.units,
             style: text.figureLarge.copyWith(color: palette.routes),
           ),
         ],

@@ -109,3 +109,18 @@ NativeNavigationItem(
   iconAsset: 'assets/icons/profile.png',
 )
 ```
+
+## Numeric text
+
+`NativeNumericText` rolls the digits of a figure when it changes, with
+SwiftUI's `contentTransition(.numericText)`. It needs iOS 16; elsewhere it is a
+plain `Text` that changes without animating.
+
+```dart
+NativeNumericText(
+  '52 L',
+  value: 52, // rolls up when it grows, down when it drops
+  style: style,
+  fontAsset: 'assets/fonts/MyFont.ttf',
+)
+```

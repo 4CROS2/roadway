@@ -18,7 +18,7 @@ class DarkTheme {
         onSurfaceVariant: palette.inkMuted,
         outlineVariant: palette.outline,
       ),
-      extensions: const <ThemeExtension<dynamic>>[palette],
+      extensions: <ThemeExtension<dynamic>>[palette, remoteColors.map],
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(borderRadius: .circular(14)),
       ),

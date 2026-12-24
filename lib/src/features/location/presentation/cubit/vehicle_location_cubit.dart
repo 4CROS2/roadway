@@ -15,13 +15,16 @@ class VehicleLocationCubit extends Cubit<VehicleLocationState> {
 
   final VehicleLocationUsecase _usecase;
   StreamSubscription<VehicleSpot>? _subscription;
+  bool _started = false;
+  bool _paused = false;
 
   /// Asks for permission if needed and starts following the device. Calling
   /// it again after a refusal asks again.
   Future<void> start() async {
-    if (_subscription != null) return;
+    _started = true;
+    if (_subscription != null || _paused) return;
     final LocationUnavailable? unavailable = await _usecase.ensurePermission();
-    if (isClosed) return;
+    if (isClosed || _paused || _subscription != null) return;
     if (unavailable != null) {
       emit(VehicleLocationUnavailable(unavailable));
       return;
@@ -32,6 +35,22 @@ class VehicleLocationCubit extends Cubit<VehicleLocationState> {
         // Keep the last spot; the stream resumes with the next fix.
       },
     );
+  }
+
+  /// Lets go of the device's position, keeping the last spot: only one
+  /// listener at a time decides how precise it is, and a drive needs more.
+  Future<void> pause() async {
+    _paused = true;
+    final StreamSubscription<VehicleSpot>? subscription = _subscription;
+    _subscription = null;
+    await subscription?.cancel();
+  }
+
+  /// Follows the device again after [pause], if it was.
+  Future<void> resume() async {
+    if (!_paused) return;
+    _paused = false;
+    if (_started && !isClosed) await start();
   }
 
   @override

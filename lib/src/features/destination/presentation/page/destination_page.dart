@@ -5,6 +5,7 @@ import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/formatters.dart';
 import 'package:roadway/src/core/ui/widgets/app_glyph.dart';
+import 'package:roadway/src/core/ui/widgets/numeric_text.dart';
 import 'package:roadway/src/core/ui/widgets/pressable.dart';
 import 'package:roadway/src/features/destination/domain/entity/destination.dart';
 import 'package:roadway/src/features/destination/presentation/cubit/destination_weather_cubit.dart';
@@ -203,6 +204,7 @@ class _DestinationView extends StatelessWidget {
                       glyph: AppGlyph.clock,
                       tone: (RoadwayPalette p) => p.routes,
                       title: Formatters.duration(destination.drive),
+                      value: destination.drive.inMinutes,
                       detail: 'Manejando, sin contar paradas',
                     ),
                     if (estimate != null) ...<Widget>[
@@ -213,6 +215,7 @@ class _DestinationView extends StatelessWidget {
                             '${Formatters.integer(estimate!.energy)} '
                             '${vehicle.energy.capacityUnit} · '
                             '${Formatters.money(estimate!.cost)}',
+                        value: estimate!.cost.units,
                         detail:
                             '${vehicle.energy.label} para la ida, a '
                             '${Formatters.decimal(vehicle.efficiency)} '
@@ -345,6 +348,7 @@ class _Fact extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.tone,
+    this.value,
   });
 
   final AppGlyph glyph;
@@ -354,10 +358,18 @@ class _Fact extends StatelessWidget {
   final String title;
   final String detail;
 
+  /// The figure in [title], when it is one: its digits roll on change.
+  final num? value;
+
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
     final TextTheme text = context.textTheme;
+    final TextStyle titleStyle = text.bodyLarge!.copyWith(
+      color: palette.ink,
+      fontWeight: FontWeight.w600,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -383,16 +395,10 @@ class _Fact extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  title,
-                  style: text.bodyLarge!.copyWith(
-                    color: palette.ink,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
-                ),
+                if (value case final num value)
+                  NumericText(title, value: value, style: titleStyle)
+                else
+                  Text(title, style: titleStyle),
                 Text(
                   detail,
                   style: text.bodyMedium!.copyWith(color: palette.inkMuted),
@@ -474,18 +480,25 @@ class _BookingBar extends StatelessWidget {
                       Text('Gasto estimado', style: muted),
                       const SizedBox(height: 2),
                       if (estimate == null)
-                        Text(Formatters.duration(drive), style: figures)
+                        NumericText(
+                          Formatters.duration(drive),
+                          value: drive.inMinutes,
+                          style: figures,
+                        )
                       else
-                        Text.rich(
-                          TextSpan(
-                            children: <InlineSpan>[
-                              TextSpan(
-                                text: Formatters.money(estimate.cost),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: <Widget>[
+                            Flexible(
+                              child: NumericText(
+                                Formatters.money(estimate.cost),
+                                value: estimate.cost.units,
                                 style: figures,
                               ),
-                              TextSpan(text: '  ida', style: muted),
-                            ],
-                          ),
+                            ),
+                            Text('  ida', style: muted),
+                          ],
                         ),
                       const SizedBox(height: 2),
                       Text(
