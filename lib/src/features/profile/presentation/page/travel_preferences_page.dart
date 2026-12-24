@@ -13,22 +13,28 @@ class TravelPreferencesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<ProfileCubit, ProfileState, EnergySource>(
-      bloc: sl<ProfileCubit>(),
-      selector: (ProfileState state) =>
-          state.vehicle?.energy ?? EnergySource.gasoline,
-      builder: (BuildContext context, EnergySource energy) => ProfileSubpage(
-        title: 'Preferencias de viaje',
-        subtitle:
-            'Con ellas estimamos el costo de cada viaje. Se guardan en este '
-            'teléfono.',
-        children: <Widget>[
-          const SizedBox(height: 16),
-          TravelPreferencesSection(
-            cubit: sl<TravelPreferencesCubit>(),
-            energy: energy,
-          ),
-        ],
+    return BlocProvider<ProfileCubit>.value(
+      value: sl<ProfileCubit>(),
+      child: Builder(
+        builder: (BuildContext context) {
+          final EnergySource energy = context.select(
+            (ProfileCubit cubit) =>
+                cubit.state.vehicle?.energy ?? EnergySource.gasoline,
+          );
+          return ProfileSubpage(
+            title: 'Preferencias de viaje',
+            subtitle:
+                'Con ellas estimamos el costo de cada viaje. Se guardan en este '
+                'teléfono.',
+            children: <Widget>[
+              const SizedBox(height: 16),
+              TravelPreferencesSection(
+                cubit: sl<TravelPreferencesCubit>(),
+                energy: energy,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

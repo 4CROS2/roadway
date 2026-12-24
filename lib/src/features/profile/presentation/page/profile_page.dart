@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,10 +111,9 @@ class ProfileMenuView extends StatelessWidget {
                   title: 'Mi vehículo',
                   detail: switch (profile.status) {
                     _ when vehicle != null => '${vehicle.name} ${vehicle.year}',
-                    ProfileStatus.initial ||
-                    ProfileStatus.loading => 'Cargando…',
-                    ProfileStatus.failure => 'No pudimos cargarlo',
-                    ProfileStatus.loaded => 'Añade tu vehículo',
+                    Status.initial || Status.loading => 'Cargando…',
+                    Status.failure => 'No pudimos cargarlo',
+                    Status.ready => 'Añade tu vehículo',
                   },
                   onPressed: () => context.push(ProfileRoutes.vehicle),
                 ),

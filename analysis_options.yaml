@@ -10,6 +10,7 @@
 analyzer:
   exclude:
     - build/**
+    - bricks/** # Mason templates: {{...}} is not Dart
     - android/**
     - ios/**
     - web/**
@@ -17,6 +18,21 @@ analyzer:
     - macos/**
     - linux/**
 include: package:flutter_lints/flutter.yaml
+
+# Bloc rules, checked by `fvm dart run bloc_tools:bloc lint .` (or
+# tool/check.dart): every rule, choosing one of each opposite pair the way
+# this code is written: cubits (prefer_cubit, not prefer_bloc) and
+# context.read/watch (prefer_build_context_extensions, not
+# avoid_build_context_extensions).
+bloc:
+  rules:
+    - avoid_flutter_imports
+    - avoid_public_bloc_methods
+    - avoid_public_fields
+    - prefer_build_context_extensions
+    - prefer_cubit
+    - prefer_file_naming_conventions
+    - prefer_void_public_cubit_methods
 
 linter:
   # The lint rules applied to this project can be customized in the

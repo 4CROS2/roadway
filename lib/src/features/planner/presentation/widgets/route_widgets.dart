@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/entities/measures.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
@@ -248,11 +249,13 @@ class CostBreakdown extends StatelessWidget {
             icon: RoadwayIcons.wallet,
             tint: palette.lodging,
             title: 'Peajes',
-            detail: switch (option.tolls.length) {
-              0 => 'Sin peajes en esta ruta',
-              1 => '1 peaje',
-              final int count => '$count peajes',
-            },
+            detail: Intl.plural(
+              option.tolls.length,
+              locale: Formatters.locale,
+              zero: 'Sin peajes en esta ruta',
+              one: '1 peaje',
+              other: '${option.tolls.length} peajes',
+            ),
             amount: Formatters.money(option.tollsTotal),
           ),
           if (option.tolls.isNotEmpty)

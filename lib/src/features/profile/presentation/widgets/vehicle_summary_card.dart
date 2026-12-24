@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
@@ -35,15 +36,15 @@ class VehicleSummaryCard extends StatelessWidget {
       alignment: Alignment.topCenter,
       child: switch (state.status) {
         _ when vehicle != null => _Loaded(vehicle: vehicle),
-        ProfileStatus.initial || ProfileStatus.loading => const _Loading(),
-        ProfileStatus.failure => _Message(
+        Status.initial || Status.loading => const _Loading(),
+        Status.failure => _Message(
           icon: RoadwayIcons.warningCircle,
           title: 'No pudimos cargar tu vehículo',
           detail: 'Revisa tu conexión e inténtalo de nuevo.',
           action: 'Reintentar',
           onPressed: onRetry,
         ),
-        ProfileStatus.loaded => _Message(
+        Status.ready => _Message(
           icon: RoadwayIcons.car,
           title: 'Aún no tienes vehículo',
           detail:

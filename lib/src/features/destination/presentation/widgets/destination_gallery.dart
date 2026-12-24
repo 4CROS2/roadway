@@ -86,9 +86,11 @@ class _DestinationGalleryState extends State<DestinationGallery> {
               right: 16,
               bottom: 16,
               child: IgnorePointer(
-                child: BlocBuilder<PhotoIndexCubit, int>(
-                  builder: (BuildContext context, int index) =>
-                      _Counter(index: index, count: count),
+                child: Builder(
+                  builder: (BuildContext context) {
+                    final int index = context.watch<PhotoIndexCubit>().state;
+                    return _Counter(index: index, count: count);
+                  },
                 ),
               ),
             ),

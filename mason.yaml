@@ -1,0 +1,8 @@
+# Roadway's templates (see bricks/README.md). After cloning: mason get
+bricks:
+  feature:
+    path: bricks/feature
+  cubit:
+    path: bricks/cubit
+  page:
+    path: bricks/page

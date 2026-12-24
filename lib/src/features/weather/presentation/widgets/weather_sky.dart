@@ -66,12 +66,16 @@ class LiveWeatherSky extends StatelessWidget {
     if (cubit == null) {
       return _withOverlay(SkyScene.at(now: DateTime.now()));
     }
-    return BlocBuilder<WeatherCubit, WeatherState>(
-      bloc: cubit,
-      buildWhen: (WeatherState before, WeatherState after) =>
-          before.scene != after.scene,
-      builder: (BuildContext context, WeatherState state) =>
-          _withOverlay(state.scene),
+    return BlocProvider<WeatherCubit>.value(
+      value: cubit,
+      child: Builder(
+        builder: (BuildContext context) {
+          // Rebuilds only when these change.
+          context.select((WeatherCubit cubit) => cubit.state.scene);
+          final WeatherState state = context.read<WeatherCubit>().state;
+          return _withOverlay(state.scene);
+        },
+      ),
     );
   }
 
@@ -97,71 +101,75 @@ class WeatherSkyLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final WeatherCubit? cubit = this.cubit;
     if (cubit == null) return const SizedBox.shrink();
-    return BlocBuilder<WeatherCubit, WeatherState>(
-      bloc: cubit,
-      builder: (BuildContext context, WeatherState state) {
-        final String? temperature = state.temperature;
-        final String? summary = state.summary;
-        final bool light = state.scene.darkSky;
-        final Color ink = light ? Colors.white : const Color(0xFF1A1D23);
-        final List<Shadow> shadows = <Shadow>[
-          Shadow(
-            color: (light ? Colors.black : Colors.white).withValues(
-              alpha: light ? 0.35 : 0.45,
+    return BlocProvider<WeatherCubit>.value(
+      value: cubit,
+      child: Builder(
+        builder: (BuildContext context) {
+          final WeatherState state = context.watch<WeatherCubit>().state;
+
+          final String? temperature = state.temperature;
+          final String? summary = state.summary;
+          final bool light = state.scene.darkSky;
+          final Color ink = light ? Colors.white : const Color(0xFF1A1D23);
+          final List<Shadow> shadows = <Shadow>[
+            Shadow(
+              color: (light ? Colors.black : Colors.white).withValues(
+                alpha: light ? 0.35 : 0.45,
+              ),
+              blurRadius: 6,
             ),
-            blurRadius: 6,
-          ),
-        ];
-        final TextTheme text = context.textTheme;
-        final Widget line = temperature == null && summary == null
-            ? const SizedBox.shrink(key: ValueKey<String>('empty'))
-            : Semantics(
-                key: ValueKey<String>('$temperature $summary $light'),
-                label: <String?>[
-                  temperature,
-                  summary,
-                ].whereType<String>().join(', '),
-                excludeSemantics: true,
-                child: Row(
-                  children: <Widget>[
-                    if (temperature != null)
-                      Text(
-                        temperature,
-                        style: text.titleMedium!.copyWith(
-                          color: ink,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
-                          shadows: shadows,
-                        ),
-                      ),
-                    if (temperature != null && summary != null)
-                      const SizedBox(width: 8),
-                    if (summary != null)
-                      Flexible(
-                        child: Text(
-                          summary,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodyMedium!.copyWith(
-                            color: ink.withValues(alpha: 0.9),
-                            fontWeight: FontWeight.w500,
+          ];
+          final TextTheme text = context.textTheme;
+          final Widget line = temperature == null && summary == null
+              ? const SizedBox.shrink(key: ValueKey<String>('empty'))
+              : Semantics(
+                  key: ValueKey<String>('$temperature $summary $light'),
+                  label: <String?>[
+                    temperature,
+                    summary,
+                  ].whereType<String>().join(', '),
+                  excludeSemantics: true,
+                  child: Row(
+                    children: <Widget>[
+                      if (temperature != null)
+                        Text(
+                          temperature,
+                          style: text.titleMedium!.copyWith(
+                            color: ink,
+                            fontWeight: FontWeight.w700,
                             height: 1,
                             shadows: shadows,
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              );
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 400),
-          layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
-            alignment: Alignment.centerLeft,
-            children: <Widget>[...previous, ?current],
-          ),
-          child: line,
-        );
-      },
+                      if (temperature != null && summary != null)
+                        const SizedBox(width: 8),
+                      if (summary != null)
+                        Flexible(
+                          child: Text(
+                            summary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium!.copyWith(
+                              color: ink.withValues(alpha: 0.9),
+                              fontWeight: FontWeight.w500,
+                              height: 1,
+                              shadows: shadows,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: <Widget>[...previous, ?current],
+            ),
+            child: line,
+          );
+        },
+      ),
     );
   }
 }

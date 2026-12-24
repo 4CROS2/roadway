@@ -1,39 +1,12 @@
+import 'package:intl/intl.dart';
 import 'package:roadway/src/core/ui/formatters.dart';
 import 'package:roadway/src/features/planner/domain/entity/trip_plan.dart';
 
 /// Date and figure wording of the planner, in Spanish.
 abstract final class PlannerFormat {
-  static const List<String> _weekdays = <String>[
-    'lun',
-    'mar',
-    'mié',
-    'jue',
-    'vie',
-    'sáb',
-    'dom',
-  ];
-
-  static const List<String> _months = <String>[
-    'ene',
-    'feb',
-    'mar',
-    'abr',
-    'may',
-    'jun',
-    'jul',
-    'ago',
-    'sept',
-    'oct',
-    'nov',
-    'dic',
-  ];
-
   /// "mar 24 dic".
-  static String day(DateTime value) {
-    final DateTime local = value.toLocal();
-    return '${_weekdays[local.weekday - 1]} ${local.day} '
-        '${_months[local.month - 1]}';
-  }
+  static String day(DateTime value) =>
+      Formatters.dateFormat('EEE d MMM').format(value.toLocal());
 
   /// "mar 24 dic · 8:00 a. m."; "Hoy · …" and "Mañana · …" when close.
   static String dateTime(DateTime value, {required DateTime now}) {
@@ -64,8 +37,11 @@ abstract final class PlannerFormat {
   /// "1 parada para tanquear", "2 paradas para cargar".
   static String stops(EnergyUse energy) {
     final String what = energy.electric ? 'cargar' : 'tanquear';
-    return energy.stops == 1
-        ? '1 parada para $what'
-        : '${energy.stops} paradas para $what';
+    return Intl.plural(
+      energy.stops,
+      locale: Formatters.locale,
+      one: '1 parada para $what',
+      other: '${energy.stops} paradas para $what',
+    );
   }
 }

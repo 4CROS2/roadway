@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roadway/src/core/entities/measures.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
@@ -61,76 +62,118 @@ void main() {
     now.subtract(const Duration(days: 1)),
     back: now.add(const Duration(days: 1)),
   );
+  late FakeTrips repository;
 
-  test('loads and splits upcoming (soonest first) from past', () async {
-    final FakeTrips repository = FakeTrips()
-      ..trips = <SavedTrip>[tomorrow, lastWeek, away];
-    final TripsCubit cubit = TripsCubit(
-      repository: repository,
-      clock: () => now,
-    );
-    await cubit.load();
-    expect(cubit.state.status, TripsStatus.ready);
-    expect(cubit.state.upcoming(now), <SavedTrip>[away, tomorrow]);
-    expect(cubit.state.past(now), <SavedTrip>[lastWeek]);
-    expect(away.isUnderWay(now), isTrue);
-    await cubit.close();
-  });
+  setUp(() => repository = FakeTrips());
 
-  test('a server without trips says so', () async {
-    final TripsCubit cubit = TripsCubit(
-      repository: FakeTrips()
-        ..listFailure = const TripsFailure(TripsFailureReason.disabled),
-    );
-    await cubit.load();
-    expect(cubit.state.status, TripsStatus.disabled);
-    await cubit.close();
-  });
+  blocTest<TripsCubit, TripsState>(
+    'loads and splits upcoming (soonest first) from past',
+    setUp: () => repository.trips = <SavedTrip>[tomorrow, lastWeek, away],
+    build: () => TripsCubit(repository: repository),
+    act: (TripsCubit cubit) => cubit.load(),
+    expect: () => <TripsState>[
+      const TripsState(),
+      TripsState(
+        status: TripsStatus.ready,
+        trips: <SavedTrip>[tomorrow, lastWeek, away],
+      ),
+    ],
+    verify: (TripsCubit cubit) {
+      expect(cubit.state.upcoming(now), <SavedTrip>[away, tomorrow]);
+      expect(cubit.state.past(now), <SavedTrip>[lastWeek]);
+      expect(away.isUnderWay(now), isTrue);
+    },
+  );
 
-  test('a failed refresh keeps the trips on screen', () async {
-    final FakeTrips repository = FakeTrips()..trips = <SavedTrip>[tomorrow];
-    final TripsCubit cubit = TripsCubit(repository: repository);
-    await cubit.load();
-    repository.listFailure = const TripsFailure(TripsFailureReason.offline);
-    await cubit.load();
-    expect(cubit.state.status, TripsStatus.ready);
-    expect(cubit.state.trips, <SavedTrip>[tomorrow]);
-    expect(cubit.state.message, contains('Sin conexión'));
-    await cubit.close();
-  });
+  blocTest<TripsCubit, TripsState>(
+    'a server without trips says so',
+    setUp: () => repository.listFailure = const TripsFailure(
+      TripsFailureReason.disabled,
+    ),
+    build: () => TripsCubit(repository: repository),
+    act: (TripsCubit cubit) => cubit.load(),
+    expect: () => const <TripsState>[
+      TripsState(),
+      TripsState(
+        status: TripsStatus.disabled,
+        message: 'Guardar viajes aún no está disponible en este servidor.',
+      ),
+    ],
+  );
 
-  test('deleting removes at once and restores on failure', () async {
-    final FakeTrips repository = FakeTrips()
-      ..trips = <SavedTrip>[tomorrow, lastWeek];
-    final TripsCubit cubit = TripsCubit(repository: repository);
-    await cubit.load();
-    await cubit.delete(tomorrow);
-    expect(cubit.state.trips, <SavedTrip>[lastWeek]);
-    expect(repository.deleted, <String>['a']);
+  blocTest<TripsCubit, TripsState>(
+    'a failed refresh keeps the trips on screen',
+    setUp: () => repository.trips = <SavedTrip>[tomorrow],
+    build: () => TripsCubit(repository: repository),
+    seed: () =>
+        TripsState(status: TripsStatus.ready, trips: <SavedTrip>[tomorrow]),
+    act: (TripsCubit cubit) {
+      repository.listFailure = const TripsFailure(TripsFailureReason.offline);
+      return cubit.load();
+    },
+    expect: () => <TripsState>[
+      TripsState(
+        status: TripsStatus.ready,
+        trips: <SavedTrip>[tomorrow],
+        refreshing: true,
+      ),
+      TripsState(
+        status: TripsStatus.ready,
+        trips: <SavedTrip>[tomorrow],
+        message: 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
+      ),
+    ],
+  );
 
-    repository.deleteFailure = const TripsFailure(TripsFailureReason.offline);
-    await cubit.delete(lastWeek);
-    expect(cubit.state.trips, <SavedTrip>[lastWeek]);
-    expect(cubit.state.message, isNotNull);
-    await cubit.close();
-  });
+  blocTest<TripsCubit, TripsState>(
+    'deleting removes the trip at once',
+    build: () => TripsCubit(repository: repository),
+    seed: () => TripsState(
+      status: TripsStatus.ready,
+      trips: <SavedTrip>[tomorrow, lastWeek],
+    ),
+    act: (TripsCubit cubit) => cubit.delete(tomorrow),
+    expect: () => <TripsState>[
+      TripsState(status: TripsStatus.ready, trips: <SavedTrip>[lastWeek]),
+    ],
+    verify: (_) => expect(repository.deleted, <String>['a']),
+  );
 
-  test('reloads when the planner saves a trip', () async {
-    final FakeTrips repository = FakeTrips();
-    final StreamController<void> saved = StreamController<void>();
-    final TripsCubit cubit = TripsCubit(
-      repository: repository,
-      saved: saved.stream,
-    );
-    await cubit.load();
-    expect(cubit.state.trips, isEmpty);
-    repository.trips = <SavedTrip>[tomorrow];
-    saved.add(null);
-    await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.trips, <SavedTrip>[tomorrow]);
-    await cubit.close();
-    await saved.close();
-  });
+  blocTest<TripsCubit, TripsState>(
+    'a refused delete puts the trip back',
+    setUp: () => repository.deleteFailure = const TripsFailure(
+      TripsFailureReason.offline,
+    ),
+    build: () => TripsCubit(repository: repository),
+    seed: () =>
+        TripsState(status: TripsStatus.ready, trips: <SavedTrip>[lastWeek]),
+    act: (TripsCubit cubit) => cubit.delete(lastWeek),
+    expect: () => <TripsState>[
+      const TripsState(status: TripsStatus.ready),
+      TripsState(
+        status: TripsStatus.ready,
+        trips: <SavedTrip>[lastWeek],
+        message: 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
+      ),
+    ],
+  );
+
+  late StreamController<void> saved;
+  blocTest<TripsCubit, TripsState>(
+    'reloads when the planner saves a trip',
+    setUp: () => saved = StreamController<void>(),
+    tearDown: () => saved.close(),
+    build: () => TripsCubit(repository: repository, saved: saved.stream),
+    seed: () => const TripsState(status: TripsStatus.ready),
+    act: (TripsCubit cubit) {
+      repository.trips = <SavedTrip>[tomorrow];
+      saved.add(null);
+    },
+    expect: () => <TripsState>[
+      const TripsState(status: TripsStatus.ready, refreshing: true),
+      TripsState(status: TripsStatus.ready, trips: <SavedTrip>[tomorrow]),
+    ],
+  );
 
   test('reads a trip of the API', () {
     final SavedTrip parsed = RoadwayApiTripsRepository.parse(<String, Object?>{

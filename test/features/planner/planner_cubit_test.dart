@@ -1,3 +1,5 @@
+import 'package:roadway/src/core/state/status.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -161,7 +163,7 @@ void main() {
 
     await cubit.save();
 
-    expect(cubit.state.saveStatus, SaveStatus.saved);
+    expect(cubit.state.saveStatus, Status.ready);
     final TripDraft draft = repository.saved.single;
     expect(draft.kind, TripKind.roundTrip);
     expect(draft.cost.units, 90000);
@@ -180,7 +182,7 @@ void main() {
 
     await cubit.save();
 
-    expect(cubit.state.saveStatus, SaveStatus.failure);
+    expect(cubit.state.saveStatus, Status.failure);
     expect(cubit.state.saveMessage, contains('no está disponible'));
     expect(cubit.state.status, PlannerStatus.planned);
   });

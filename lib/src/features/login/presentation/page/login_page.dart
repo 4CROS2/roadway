@@ -220,8 +220,10 @@ class _LoginForm extends StatelessWidget {
     final RoadwayPalette palette = context.palette;
     final TextTheme text = context.textTheme;
     final LoginCubit cubit = context.read<LoginCubit>();
-    return BlocBuilder<LoginCubit, LoginState>(
-      builder: (BuildContext context, LoginState state) {
+    return Builder(
+      builder: (BuildContext context) {
+        final LoginState state = context.watch<LoginCubit>().state;
+
         // Sign in with Apple only on Apple devices.
         final bool apple = Theme.of(context).platform == TargetPlatform.iOS;
         return Column(

@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:roadway/src/core/state/value_getter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/features/places/domain/entity/place.dart';

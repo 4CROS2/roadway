@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,11 +57,28 @@ class _VehicleEditorView extends StatelessWidget {
     final bool electric = draft.energy == EnergySource.electric;
 
     Future<void> save() async {
-      if (await cubit.save() && context.mounted) context.pop();
+      await cubit.save();
+      if (cubit.state.status == Status.ready && context.mounted) {
+        context.pop();
+      }
     }
 
     return ProfileSubpage(
       title: state.original == null ? 'Añadir vehículo' : 'Editar vehículo',
+      actions: <Widget>[
+        IconButton(
+          tooltip: 'Deshacer',
+          onPressed: cubit.canUndo && !state.saving ? cubit.undo : null,
+          icon: const Icon(Icons.undo_rounded),
+          color: palette.ink,
+        ),
+        IconButton(
+          tooltip: 'Rehacer',
+          onPressed: cubit.canRedo && !state.saving ? cubit.redo : null,
+          icon: const Icon(Icons.redo_rounded),
+          color: palette.ink,
+        ),
+      ],
       bottomBar: PrimaryButton(
         label: 'Guardar vehículo',
         busy: state.saving,
@@ -82,7 +100,7 @@ class _VehicleEditorView extends StatelessWidget {
           ),
         ),
         _PaintRow(
-          paints: cubit.paints,
+          paints: state.paints,
           selected: state.paint,
           onChosen: cubit.paintChosen,
         ),
@@ -98,7 +116,7 @@ class _VehicleEditorView extends StatelessWidget {
                   final int? year = await showSearchPicker<int>(
                     context,
                     title: 'Año del modelo',
-                    items: cubit.years,
+                    items: state.years,
                     labelOf: (int y) => '$y',
                     selected: state.year,
                     searchable: false,

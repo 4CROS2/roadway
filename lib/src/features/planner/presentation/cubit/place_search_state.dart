@@ -1,27 +1,25 @@
 part of 'place_search_cubit.dart';
 
-enum PlaceSearchStatus { idle, loading, loaded, failure }
-
 final class PlaceSearchState extends Equatable {
   const PlaceSearchState({
     this.query = '',
-    this.status = PlaceSearchStatus.idle,
+    this.status = Status.initial,
     this.results = const <PlannerPlace>[],
     this.offline = false,
   });
 
   final String query;
-  final PlaceSearchStatus status;
+  final Status status;
   final List<PlannerPlace> results;
 
   /// Whether the last failure was the connection.
   final bool offline;
 
-  bool get empty => status == PlaceSearchStatus.loaded && results.isEmpty;
+  bool get empty => status == Status.ready && results.isEmpty;
 
   PlaceSearchState copyWith({
     String? query,
-    PlaceSearchStatus? status,
+    Status? status,
     List<PlannerPlace>? results,
     bool? offline,
   }) => PlaceSearchState(

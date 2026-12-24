@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/features/destination/presentation/cubit/destination_weather_cubit.dart';
@@ -181,7 +182,7 @@ void main() {
         clock: () => now,
       );
       await cubit.load();
-      expect(cubit.state.status, DestinationWeatherStatus.ready);
+      expect(cubit.state.status, Status.ready);
       expect(cubit.state.arrival, DateTime.utc(2026, 12, 23, 16, 50));
       expect(cubit.state.atArrival?.temperature, 19);
       await cubit.close();
@@ -195,7 +196,7 @@ void main() {
         clock: () => now,
       );
       await cubit.load();
-      expect(cubit.state.status, DestinationWeatherStatus.unavailable);
+      expect(cubit.state.status, Status.failure);
       await cubit.close();
     });
 
@@ -211,7 +212,7 @@ void main() {
       await cubit.load();
       weather.report = null;
       await cubit.load();
-      expect(cubit.state.status, DestinationWeatherStatus.ready);
+      expect(cubit.state.status, Status.ready);
       expect(cubit.state.report, isNotNull);
       await cubit.close();
     });

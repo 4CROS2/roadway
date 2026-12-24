@@ -1,0 +1,37 @@
+name: feature
+description: >-
+  A Roadway feature: entity, repository (Roadway API or in memory), optional
+  use case, cubit with a single state class, page, get_it registration and
+  a blocTest suite. Registers itself in lib/injection_container.dart.
+version: 0.1.0+1
+environment:
+  mason: ^0.1.0
+vars:
+  name:
+    type: string
+    description: Feature name, in English (folder and class names).
+    default: fuel stops
+    prompt: Nombre de la feature (en inglés, p. ej. "fuel stops")
+  entity:
+    type: string
+    description: The entity the feature lists, singular, in English.
+    default: fuel stop
+    prompt: Entidad que maneja (singular, en inglés, p. ej. "fuel stop")
+  title:
+    type: string
+    description: Page title shown to the traveller, in Spanish.
+    default: Paradas
+    prompt: Título de la página (en español)
+  source:
+    type: enum
+    description: Where the repository reads from.
+    default: roadway_api
+    prompt: ¿De dónde salen los datos?
+    values:
+      - roadway_api
+      - memory
+  usecase:
+    type: boolean
+    description: Adds a use case between the cubit and the repository.
+    default: true
+    prompt: ¿Con caso de uso (domain/usecase)?

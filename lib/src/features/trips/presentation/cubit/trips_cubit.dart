@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:roadway/src/core/state/value_getter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadway/src/features/trips/domain/entity/saved_trip.dart';
 import 'package:roadway/src/features/trips/domain/repository/trips_repository.dart';
@@ -11,20 +11,13 @@ part 'trips_state.dart';
 /// The traveller's saved trips, split into upcoming and past. Reloads when
 /// [saved] reports a new trip (the planner saved one).
 class TripsCubit extends Cubit<TripsState> {
-  TripsCubit({
-    required this._repository,
-    Stream<void>? saved,
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now,
-       super(const TripsState()) {
+  TripsCubit({required this._repository, Stream<void>? saved})
+    : super(const TripsState()) {
     _saved = saved?.listen((_) => unawaited(load()));
   }
 
   final TripsRepository _repository;
-  final DateTime Function() _clock;
   StreamSubscription<void>? _saved;
-
-  DateTime get now => _clock();
 
   /// Loads the trips; with some already shown, refreshes them in place.
   Future<void> load() async {

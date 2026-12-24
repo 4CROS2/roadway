@@ -1,3 +1,5 @@
+import 'package:roadway/src/core/state/status.dart';
+
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
@@ -8,20 +10,20 @@ import 'package:roadway/src/features/planner/domain/repository/planner_repositor
 
 part 'place_search_state.dart';
 
-/// Finds places as the traveller types: waits for a pause ([debounce]) and
+/// Finds places as the traveller types: waits for a pause ([_debounce]) and
 /// keeps only the answer to the latest text.
 class PlaceSearchCubit extends Cubit<PlaceSearchState> {
   PlaceSearchCubit({
     required this._repository,
-    this.near,
-    this.debounce = const Duration(milliseconds: 350),
+    this._near,
+    this._debounce = const Duration(milliseconds: 350),
   }) : super(const PlaceSearchState());
 
   final PlannerRepository _repository;
 
   /// Where the traveller is, so nearer places rank first.
-  final GeoPoint? near;
-  final Duration debounce;
+  final GeoPoint? _near;
+  final Duration _debounce;
 
   /// Shortest text worth searching.
   static const int minLength = 2;
@@ -37,15 +39,15 @@ class PlaceSearchCubit extends Cubit<PlaceSearchState> {
       emit(
         state.copyWith(
           query: query,
-          status: PlaceSearchStatus.idle,
+          status: Status.initial,
           results: const <PlannerPlace>[],
         ),
       );
       return;
     }
-    emit(state.copyWith(query: query, status: PlaceSearchStatus.loading));
+    emit(state.copyWith(query: query, status: Status.loading));
     final int generation = _generation;
-    _timer = Timer(debounce, () => unawaited(_search(query, generation)));
+    _timer = Timer(_debounce, () => unawaited(_search(query, generation)));
   }
 
   /// Searches the current text again, after a failure.
@@ -53,7 +55,7 @@ class PlaceSearchCubit extends Cubit<PlaceSearchState> {
     if (state.query.length < minLength) return;
     _timer?.cancel();
     final int generation = ++_generation;
-    emit(state.copyWith(status: PlaceSearchStatus.loading));
+    emit(state.copyWith(status: Status.loading));
     unawaited(_search(state.query, generation));
   }
 
@@ -61,15 +63,15 @@ class PlaceSearchCubit extends Cubit<PlaceSearchState> {
     try {
       final List<PlannerPlace> places = await _repository.search(
         query,
-        near: near,
+        near: _near,
       );
       if (isClosed || generation != _generation) return;
-      emit(state.copyWith(status: PlaceSearchStatus.loaded, results: places));
+      emit(state.copyWith(status: Status.ready, results: places));
     } on PlannerFailure catch (failure) {
       if (isClosed || generation != _generation) return;
       emit(
         state.copyWith(
-          status: PlaceSearchStatus.failure,
+          status: Status.failure,
           results: const <PlannerPlace>[],
           offline: failure.reason == PlannerFailureReason.offline,
         ),

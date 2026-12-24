@@ -31,11 +31,11 @@ class TabHistoryCubit extends Cubit<TabHistoryState> {
     }
   }
 
-  /// Steps back one tab. False when there is nowhere to go (already home).
-  bool back() {
-    if (!state.canGoBack) return false;
+  /// Steps back one tab; nothing when there is nowhere to go (already
+  /// home, see [TabHistoryState.canGoBack]).
+  void back() {
+    if (!state.canGoBack) return;
     final List<int> stack = state.stack;
     emit(state.copyWith(stack: stack.sublist(0, stack.length - 1)));
-    return true;
   }
 }

@@ -131,18 +131,16 @@ void main() {
     });
 
     test('changes and saves a price', () async {
-      final bool saved = await cubit.changePrice(EnergySource.electric, 1400);
+      await cubit.changePrice(EnergySource.electric, 1400);
 
-      expect(saved, isTrue);
       expect(cubit.state.preferences.electricityPrice, 1400);
       expect(repository.stored.electricityPrice, 1400);
       expect(cubit.state.status, TravelPreferencesStatus.ready);
     });
 
     test('refuses a price out of bounds until it is typed again', () async {
-      final bool saved = await cubit.changePrice(EnergySource.gasoline, 5);
+      await cubit.changePrice(EnergySource.gasoline, 5);
 
-      expect(saved, isFalse);
       expect(cubit.state.status, TravelPreferencesStatus.invalidPrice);
       expect(cubit.state.preferences.gasolinePrice, 4230);
       expect(repository.saves, 0);

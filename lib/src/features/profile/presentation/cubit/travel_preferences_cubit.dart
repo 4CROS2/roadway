@@ -17,15 +17,14 @@ class TravelPreferencesCubit extends Cubit<TravelPreferencesState> {
 
   final TravelPreferencesUsecase _usecase;
 
-  /// Sets what a litre (or kWh) of [energy] costs. Returns false, changing
-  /// nothing but the status, when [pesos] is out of bounds.
-  Future<bool> changePrice(EnergySource energy, int pesos) async {
+  /// Sets what a litre (or kWh) of [energy] costs. Out of bounds, it changes
+  /// nothing but the status, to [TravelPreferencesStatus.invalidPrice].
+  Future<void> changePrice(EnergySource energy, int pesos) async {
     if (!TravelPreferencesUsecase.isValidPrice(pesos)) {
       emit(state.copyWith(status: TravelPreferencesStatus.invalidPrice));
-      return false;
+      return;
     }
     await _apply(state.preferences.withPrice(energy, pesos));
-    return true;
   }
 
   /// The price is being typed again: a refused one is no longer shown.

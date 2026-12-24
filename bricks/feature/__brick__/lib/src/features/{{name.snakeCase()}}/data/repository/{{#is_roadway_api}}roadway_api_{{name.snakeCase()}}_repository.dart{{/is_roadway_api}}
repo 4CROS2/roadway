@@ -1,0 +1,79 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:roadway/src/features/{{name.snakeCase()}}/domain/entity/{{entity.snakeCase()}}.dart';
+import 'package:roadway/src/features/{{name.snakeCase()}}/domain/repository/{{name.snakeCase()}}_repository.dart';
+
+/// {{name.pascalCase()}} from the Roadway API (`/api/{{name.paramCase()}}`), which needs an
+/// Appwrite JWT.
+final class RoadwayApi{{name.pascalCase()}}Repository implements {{name.pascalCase()}}Repository {
+  RoadwayApi{{name.pascalCase()}}Repository({
+    required this._baseUrl,
+    required this._token,
+    HttpClient? client,
+  }) : _client = client ?? HttpClient();
+
+  final String _baseUrl;
+
+  /// Returns a fresh Appwrite JWT.
+  final Future<String> Function() _token;
+  final HttpClient _client;
+
+  @override
+  Future<List<{{entity.pascalCase()}}>> list() async {
+    final Object? data = await _get('/api/{{name.paramCase()}}');
+    try {
+      return <{{entity.pascalCase()}}>[
+        for (final Object? item in data as List<Object?>? ?? const <Object?>[])
+          parse(item! as Map<String, Object?>),
+      ];
+    } on Object catch (error) {
+      throw {{name.pascalCase()}}Failure({{name.pascalCase()}}FailureReason.unavailable, '$error');
+    }
+  }
+
+  /// One item of the API's answer.
+  static {{entity.pascalCase()}} parse(Map<String, Object?> json) =>
+      {{entity.pascalCase()}}(id: json['id']! as String, name: json['name'] as String? ?? '');
+
+  Future<Object?> _get(String path) async {
+    if (_baseUrl.isEmpty) {
+      throw const {{name.pascalCase()}}Failure(
+        {{name.pascalCase()}}FailureReason.unavailable,
+        'ROADWAY_API_URL is not configured',
+      );
+    }
+    final Uri uri = Uri.parse(_baseUrl).replace(path: path);
+    try {
+      final HttpClientRequest request = await _client
+          .getUrl(uri)
+          .timeout(const Duration(seconds: 10));
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Bearer ${await _token().timeout(const Duration(seconds: 10))}',
+      );
+      final HttpClientResponse response = await request.close().timeout(
+        const Duration(seconds: 15),
+      );
+      final String body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != HttpStatus.ok) {
+        throw {{name.pascalCase()}}Failure(
+          {{name.pascalCase()}}FailureReason.unavailable,
+          '${response.statusCode}',
+        );
+      }
+      return (jsonDecode(body) as Map<String, Object?>)['data'];
+    } on {{name.pascalCase()}}Failure {
+      rethrow;
+    } on SocketException catch (error) {
+      throw {{name.pascalCase()}}Failure({{name.pascalCase()}}FailureReason.offline, error.message);
+    } on TimeoutException {
+      throw const {{name.pascalCase()}}Failure({{name.pascalCase()}}FailureReason.offline, 'timeout');
+    } on Exception catch (error) {
+      // No session token, TLS or malformed answers: unavailable, never a
+      // stuck spinner.
+      throw {{name.pascalCase()}}Failure({{name.pascalCase()}}FailureReason.unavailable, '$error');
+    }
+  }
+}

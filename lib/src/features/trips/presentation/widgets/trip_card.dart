@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
 import 'package:roadway/src/core/ui/formatters.dart';
@@ -151,7 +152,12 @@ class TripCard extends StatelessWidget {
     return switch (days) {
       <= 0 => 'Hoy',
       1 => 'Mañana',
-      _ => 'En $days días',
+      _ => Intl.plural(
+        days,
+        locale: Formatters.locale,
+        one: 'En 1 día',
+        other: 'En $days días',
+      ),
     };
   }
 

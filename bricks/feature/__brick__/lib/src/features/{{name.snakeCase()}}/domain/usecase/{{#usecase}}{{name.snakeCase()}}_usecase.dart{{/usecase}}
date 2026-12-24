@@ -1,0 +1,14 @@
+import 'package:roadway/src/features/{{name.snakeCase()}}/domain/entity/{{entity.snakeCase()}}.dart';
+import 'package:roadway/src/features/{{name.snakeCase()}}/domain/repository/{{name.snakeCase()}}_repository.dart';
+
+/// The {{name.lowerCase()}} rules the screens rely on, over
+/// [{{name.pascalCase()}}Repository].
+class {{name.pascalCase()}}Usecase {
+  const {{name.pascalCase()}}Usecase({required this._repository});
+
+  final {{name.pascalCase()}}Repository _repository;
+
+  /// A–Z by name.
+  Future<List<{{entity.pascalCase()}}>> list() async => (await _repository.list())
+    ..sort(({{entity.pascalCase()}} a, {{entity.pascalCase()}} b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+}

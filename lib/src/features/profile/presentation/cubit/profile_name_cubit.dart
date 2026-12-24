@@ -1,5 +1,6 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:roadway/src/core/state/value_getter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadway/src/features/auth/domain/entity/auth_user.dart';
 import 'package:roadway/src/features/auth/presentation/cubit/session_cubit.dart';
@@ -20,35 +21,30 @@ class ProfileNameCubit extends Cubit<ProfileNameState> {
   final SessionCubit _session;
 
   void nameChanged(String value) => emit(
-    state.copyWith(
-      name: value,
-      status: ProfileNameStatus.editing,
-      failure: () => null,
-    ),
+    state.copyWith(name: value, status: Status.initial, failure: () => null),
   );
 
-  /// Saves the name. Returns whether it was saved (or left as it was).
-  Future<bool> save() async {
-    if (state.status == ProfileNameStatus.saving) return false;
+  /// Saves the name; the status says how it went ([Status.ready]
+  /// also when the name was left as it was).
+  Future<void> save() async {
+    if (state.status == Status.loading) return;
     if (!state.valid) {
       emit(state.copyWith(showErrors: true));
-      return false;
+      return;
     }
-    if (!state.changed) return true;
-    emit(state.copyWith(status: ProfileNameStatus.saving, failure: () => null));
+    if (!state.changed) {
+      emit(state.copyWith(status: Status.ready));
+      return;
+    }
+    emit(state.copyWith(status: Status.loading, failure: () => null));
     try {
       final AuthUser user = await _usecase.rename(state.name);
       _session.signedIn(user);
-      emit(state.copyWith(status: ProfileNameStatus.saved));
-      return true;
+      emit(state.copyWith(status: Status.ready));
     } on AuthException catch (error) {
       emit(
-        state.copyWith(
-          status: ProfileNameStatus.failure,
-          failure: () => error.failure,
-        ),
+        state.copyWith(status: Status.failure, failure: () => error.failure),
       );
-      return false;
     }
   }
 }

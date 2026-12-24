@@ -8,8 +8,6 @@ enum PlannerStatus {
   failure,
 }
 
-enum SaveStatus { idle, saving, saved, failure }
-
 /// The parts of the trip form that can be wrong.
 enum PlannerField { origin, destination, departure, returnAt, vehicle }
 
@@ -33,7 +31,7 @@ final class PlannerState extends Equatable {
     this.outboundIndex = 0,
     this.returnIndex = 0,
     this.showingReturn = false,
-    this.saveStatus = SaveStatus.idle,
+    this.saveStatus = Status.initial,
     this.saveMessage,
   });
 
@@ -74,7 +72,7 @@ final class PlannerState extends Equatable {
   /// Whether the results show the drive back.
   final bool showingReturn;
 
-  final SaveStatus saveStatus;
+  final Status saveStatus;
   final String? saveMessage;
 
   bool get planning => status == PlannerStatus.planning;
@@ -136,7 +134,7 @@ final class PlannerState extends Equatable {
     int? outboundIndex,
     int? returnIndex,
     bool? showingReturn,
-    SaveStatus? saveStatus,
+    Status? saveStatus,
     ValueGetter<String?>? saveMessage,
   }) => PlannerState(
     origin: origin != null ? origin() : this.origin,

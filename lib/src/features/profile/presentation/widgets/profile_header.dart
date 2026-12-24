@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/injection_container.dart';
@@ -164,8 +165,11 @@ class _NameSheetState extends State<_NameSheet> {
   }
 
   Future<void> _save() async {
-    final bool saved = await context.read<ProfileNameCubit>().save();
-    if (saved && mounted) Navigator.of(context).pop();
+    final ProfileNameCubit cubit = context.read<ProfileNameCubit>();
+    await cubit.save();
+    if (cubit.state.status == Status.ready && mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -215,7 +219,7 @@ class _NameSheetState extends State<_NameSheet> {
           const SizedBox(height: 20),
           PrimaryButton(
             label: 'Guardar',
-            busy: state.status == ProfileNameStatus.saving,
+            busy: state.status == Status.loading,
             onPressed: _save,
           ),
         ],

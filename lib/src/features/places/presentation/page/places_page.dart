@@ -1,10 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/environment/environment.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/core/theme/roadway_palette.dart';
+import 'package:roadway/src/core/ui/formatters.dart';
 import 'package:roadway/src/core/ui/widgets/app_glyph.dart';
 import 'package:roadway/src/core/ui/widgets/pressable.dart';
 import 'package:roadway/src/features/places/domain/entity/place.dart';
@@ -136,13 +138,19 @@ class _MapLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
-    return BlocBuilder<PlacesCubit, PlacesState>(
-      buildWhen: (PlacesState a, PlacesState b) =>
-          a.center != b.center ||
-          a.radius != b.radius ||
-          a.places != b.places ||
-          a.selectedId != b.selectedId,
-      builder: (BuildContext context, PlacesState state) {
+    return Builder(
+      builder: (BuildContext context) {
+        // Rebuilds only when these change.
+        context.select(
+          (PlacesCubit cubit) => (
+            cubit.state.center,
+            cubit.state.radius,
+            cubit.state.places,
+            cubit.state.selectedId,
+          ),
+        );
+        final PlacesState state = context.read<PlacesCubit>().state;
+
         final GeoPoint? center = state.center;
         if (center == null || !_mapsAvailable) {
           return DecoratedBox(
@@ -189,11 +197,15 @@ class _SearchAreaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
-    return BlocBuilder<PlacesCubit, PlacesState>(
-      buildWhen: (PlacesState a, PlacesState b) =>
-          (a.searchArea == null) != (b.searchArea == null) ||
-          a.category != b.category,
-      builder: (BuildContext context, PlacesState state) {
+    return Builder(
+      builder: (BuildContext context) {
+        // Rebuilds only when these change.
+        context.select(
+          (PlacesCubit cubit) =>
+              (cubit.state.searchArea == null, cubit.state.category),
+        );
+        final PlacesState state = context.read<PlacesCubit>().state;
+
         final Color tone = state.category.color(palette);
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
@@ -269,8 +281,10 @@ class _ListSheet extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        child: BlocBuilder<PlacesCubit, PlacesState>(
-          builder: (BuildContext context, PlacesState state) {
+        child: Builder(
+          builder: (BuildContext context) {
+            final PlacesState state = context.watch<PlacesCubit>().state;
+
             return CustomScrollView(
               controller: controller,
               slivers: <Widget>[
@@ -393,7 +407,7 @@ class _SheetHeader extends StatelessWidget {
     final Color tone = state.category.color(palette);
     final int count = state.places.length;
     final String subtitle = state.status == PlacesStatus.success && count > 0
-        ? '${count == 1 ? '1 resultado' : '$count resultados'} '
+        ? '${Intl.plural(count, locale: Formatters.locale, one: '1 resultado', other: '$count resultados')} '
               '${state.whereLabel}'
         : state.whereLabel[0].toUpperCase() + state.whereLabel.substring(1);
     final bool awayFromMe = state.centerName != null || state.fromMap;

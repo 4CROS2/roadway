@@ -1,17 +1,15 @@
 part of 'destination_weather_cubit.dart';
 
-enum DestinationWeatherStatus { loading, ready, unavailable }
-
 final class DestinationWeatherState extends Equatable {
   const DestinationWeatherState({
-    this.status = DestinationWeatherStatus.loading,
+    this.status = Status.loading,
     this.report,
     this.arrival,
     this.atArrival,
     this.failure,
   });
 
-  final DestinationWeatherStatus status;
+  final Status status;
 
   /// The latest forecast; kept when a refresh fails.
   final WeatherReport? report;
@@ -26,7 +24,7 @@ final class DestinationWeatherState extends Equatable {
   final String? failure;
 
   DestinationWeatherState copyWith({
-    DestinationWeatherStatus? status,
+    Status? status,
     WeatherReport? report,
     DateTime? arrival,
     ValueGetter<HourlyForecast?>? atArrival,
@@ -40,5 +38,11 @@ final class DestinationWeatherState extends Equatable {
   );
 
   @override
-  List<Object?> get props => <Object?>[status, report, arrival, atArrival, failure];
+  List<Object?> get props => <Object?>[
+    status,
+    report,
+    arrival,
+    atArrival,
+    failure,
+  ];
 }

@@ -80,7 +80,7 @@ class _TripsPageState extends State<TripsPage> {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(state.message!))),
         builder: (BuildContext context, TripsState state) {
-          final DateTime now = _cubit.now;
+          final DateTime now = DateTime.now();
           final List<SavedTrip> upcoming = state.upcoming(now);
           final List<SavedTrip> past = state.past(now);
           return ColoredBox(

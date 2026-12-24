@@ -1,12 +1,11 @@
 part of 'vehicle_editor_cubit.dart';
 
-enum VehicleEditorStatus { editing, saving, saved, failure }
-
 final class VehicleEditorState extends Equatable {
   const VehicleEditorState({
-    this.status = VehicleEditorStatus.editing,
+    this.status = Status.initial,
     this.original,
     required this.year,
+    required this.currentYear,
     this.make,
     this.model,
     this.paint = RegisterCubit.defaultPaint,
@@ -18,18 +17,21 @@ final class VehicleEditorState extends Equatable {
     this.popularMakes = const <String>[],
     this.models,
     this.loadingCatalog = false,
+    this.specsPending = false,
     this.catalogDown = false,
     this.failure,
   });
 
   /// Starts from [vehicle], or from scratch without one.
   factory VehicleEditorState.from(Vehicle? vehicle, {int? currentYear}) {
+    final int thisYear = currentYear ?? DateTime.now().year;
     if (vehicle == null) {
-      return VehicleEditorState(year: currentYear ?? DateTime.now().year);
+      return VehicleEditorState(year: thisYear, currentYear: thisYear);
     }
     return VehicleEditorState(
       original: vehicle,
       year: vehicle.year,
+      currentYear: thisYear,
       make: vehicle.make,
       model: vehicle.model,
       paint: RegisterCubit.paints.firstWhere(
@@ -40,12 +42,25 @@ final class VehicleEditorState extends Equatable {
     );
   }
 
-  final VehicleEditorStatus status;
+  final Status status;
 
   /// The vehicle being edited, if there was one.
   final Vehicle? original;
 
   final int year;
+
+  /// The year it is now, for the model years offered.
+  final int currentYear;
+
+  /// Model years offered, newest first.
+  List<int> get years => modelYears(currentYear);
+
+  /// Body colors to pick from, with the vehicle's own first if it is not
+  /// one of them.
+  List<PaintOption> get paints => <PaintOption>[
+    if (!RegisterCubit.paints.contains(paint)) paint,
+    ...RegisterCubit.paints,
+  ];
   final String? make;
   final String? model;
   final PaintOption paint;
@@ -66,6 +81,9 @@ final class VehicleEditorState extends Equatable {
   final List<String>? models;
   final bool loadingCatalog;
 
+  /// The chosen model's specifications are being looked up.
+  final bool specsPending;
+
   /// The catalog could not be reached: make and model are typed instead.
   final bool catalogDown;
   final AuthFailure? failure;
@@ -73,7 +91,7 @@ final class VehicleEditorState extends Equatable {
   bool get complete =>
       (make?.trim().isNotEmpty ?? false) && (model?.trim().isNotEmpty ?? false);
 
-  bool get saving => status == VehicleEditorStatus.saving;
+  bool get saving => status == Status.loading;
 
   /// Still the vehicle being edited, so its own figures stand.
   bool get _sameVehicle {
@@ -113,7 +131,7 @@ final class VehicleEditorState extends Equatable {
   }
 
   VehicleEditorState copyWith({
-    VehicleEditorStatus? status,
+    Status? status,
     int? year,
     ValueGetter<String?>? make,
     ValueGetter<String?>? model,
@@ -126,12 +144,14 @@ final class VehicleEditorState extends Equatable {
     List<String>? popularMakes,
     ValueGetter<List<String>?>? models,
     bool? loadingCatalog,
+    bool? specsPending,
     bool? catalogDown,
     ValueGetter<AuthFailure?>? failure,
   }) => VehicleEditorState(
     status: status ?? this.status,
     original: original,
     year: year ?? this.year,
+    currentYear: currentYear,
     make: make == null ? this.make : make(),
     model: model == null ? this.model : model(),
     paint: paint ?? this.paint,
@@ -143,6 +163,7 @@ final class VehicleEditorState extends Equatable {
     popularMakes: popularMakes ?? this.popularMakes,
     models: models == null ? this.models : models(),
     loadingCatalog: loadingCatalog ?? this.loadingCatalog,
+    specsPending: specsPending ?? this.specsPending,
     catalogDown: catalogDown ?? this.catalogDown,
     failure: failure == null ? this.failure : failure(),
   );
@@ -152,6 +173,7 @@ final class VehicleEditorState extends Equatable {
     status,
     original,
     year,
+    currentYear,
     make,
     model,
     paint,
@@ -163,6 +185,7 @@ final class VehicleEditorState extends Equatable {
     popularMakes,
     models,
     loadingCatalog,
+    specsPending,
     catalogDown,
     failure,
   ];

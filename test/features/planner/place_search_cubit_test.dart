@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roadway/src/features/planner/domain/entity/planner_place.dart';
 import 'package:roadway/src/features/planner/domain/repository/planner_repository.dart';
@@ -24,11 +25,11 @@ void main() {
       ..changed('guat')
       ..changed('guatape ');
 
-    expect(search.state.status, PlaceSearchStatus.loading);
+    expect(search.state.status, Status.loading);
     await settle();
 
     expect(repository.searched, <String>['guatape']);
-    expect(search.state.status, PlaceSearchStatus.loaded);
+    expect(search.state.status, Status.ready);
     expect(search.state.results, <Object>[guatape]);
   });
 
@@ -41,7 +42,7 @@ void main() {
     await settle();
 
     expect(repository.searched, hasLength(1));
-    expect(search.state.status, PlaceSearchStatus.idle);
+    expect(search.state.status, Status.initial);
     expect(search.state.results, isEmpty);
   });
 
@@ -51,13 +52,13 @@ void main() {
     final PlaceSearchCubit search = cubit(repository)..changed('cali');
     await settle();
 
-    expect(search.state.status, PlaceSearchStatus.failure);
+    expect(search.state.status, Status.failure);
     expect(search.state.offline, isTrue);
 
     repository.searchAnswer = <PlannerPlace>[medellin];
     search.retry();
     await settle();
-    expect(search.state.status, PlaceSearchStatus.loaded);
+    expect(search.state.status, Status.ready);
     expect(search.state.results.single, medellin);
   });
 }

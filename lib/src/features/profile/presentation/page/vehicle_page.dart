@@ -12,15 +12,20 @@ class VehiclePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ProfileCubit profile = sl<ProfileCubit>();
-    return BlocBuilder<ProfileCubit, ProfileState>(
-      bloc: profile,
-      builder: (BuildContext context, ProfileState state) => ProfileSubpage(
-        title: 'Mi vehículo',
-        subtitle: 'Con sus datos calculamos autonomía, paradas y costos.',
-        children: <Widget>[
-          const SizedBox(height: 16),
-          VehicleSummaryCard(state: state, onRetry: profile.load),
-        ],
+    return BlocProvider<ProfileCubit>.value(
+      value: profile,
+      child: Builder(
+        builder: (BuildContext context) {
+          final ProfileState state = context.watch<ProfileCubit>().state;
+          return ProfileSubpage(
+            title: 'Mi vehículo',
+            subtitle: 'Con sus datos calculamos autonomía, paradas y costos.',
+            children: <Widget>[
+              const SizedBox(height: 16),
+              VehicleSummaryCard(state: state, onRetry: profile.load),
+            ],
+          );
+        },
       ),
     );
   }

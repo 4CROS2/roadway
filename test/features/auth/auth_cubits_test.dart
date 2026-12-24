@@ -191,7 +191,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await cubit.modelChosen('Qashqai');
       cubit.paintChosen(RegisterCubit.paints.first);
-      expect(await cubit.saveVehicle(), isTrue);
+      await cubit.saveVehicle();
+      expect(cubit.state.failure, isNull);
 
       final Vehicle saved = auth.saved!;
       expect(saved.name, 'Nissan Qashqai');

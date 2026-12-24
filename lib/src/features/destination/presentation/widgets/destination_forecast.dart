@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,12 +48,12 @@ class DestinationForecast extends StatelessWidget {
             children: <Widget>[...previous, ?current],
           ),
           child: switch (state.status) {
-            DestinationWeatherStatus.loading => const _Loading(),
-            DestinationWeatherStatus.unavailable => _Unavailable(
+            Status.initial || Status.loading => const _Loading(),
+            Status.failure => _Unavailable(
               onRetry: context.read<DestinationWeatherCubit>().load,
               detail: kDebugMode ? state.failure : null,
             ),
-            DestinationWeatherStatus.ready => _Ready(state: state),
+            Status.ready => _Ready(state: state),
           },
         ),
       ],

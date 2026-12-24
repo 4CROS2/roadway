@@ -28,44 +28,49 @@ class DestinationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<HomeCubit, HomeState>(
-      bloc: sl<HomeCubit>(),
-      builder: (BuildContext context, HomeState state) {
-        if (state is! HomeLoaded) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator.adaptive()),
-          );
-        }
-        final Destination? destination = state.snapshot.inspiration
-            .where((Destination d) => d.id == id)
-            .firstOrNull;
-        if (destination == null) {
-          return Scaffold(
-            appBar: AppBar(),
-            body: const Center(child: Text('Este destino ya no está')),
-          );
-        }
-        return MultiBlocProvider(
-          providers: <BlocProvider<dynamic>>[
-            BlocProvider<DestinationWeatherCubit>(
-              create: (_) => DestinationWeatherCubit(
-                repository: sl<WeatherRepository>(),
-                position: destination.position,
-                drive: destination.drive,
-              )..load(),
+    return BlocProvider<HomeCubit>.value(
+      value: sl<HomeCubit>(),
+      child: Builder(
+        builder: (BuildContext context) {
+          final HomeState state = context.watch<HomeCubit>().state;
+
+          if (state is! HomeLoaded) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator.adaptive()),
+            );
+          }
+          final Destination? destination = state.snapshot.inspiration
+              .where((Destination d) => d.id == id)
+              .firstOrNull;
+          if (destination == null) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('Este destino ya no está')),
+            );
+          }
+          return MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<DestinationWeatherCubit>(
+                create: (_) => DestinationWeatherCubit(
+                  repository: sl<WeatherRepository>(),
+                  position: destination.position,
+                  drive: destination.drive,
+                )..load(),
+              ),
+              BlocProvider<PhotoIndexCubit>(
+                create: (_) =>
+                    PhotoIndexCubit(count: destination.photos.length),
+              ),
+            ],
+            child: _DestinationView(
+              destination: destination,
+              estimate: state.estimates[id],
+              vehicle: state.snapshot.vehicle,
+              home: state.snapshot.home,
             ),
-            BlocProvider<PhotoIndexCubit>(
-              create: (_) => PhotoIndexCubit(count: destination.photos.length),
-            ),
-          ],
-          child: _DestinationView(
-            destination: destination,
-            estimate: state.estimates[id],
-            vehicle: state.snapshot.vehicle,
-            home: state.snapshot.home,
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
@@ -228,14 +233,19 @@ class _DestinationView extends StatelessWidget {
                       ),
                     ],
                     _Divider(color: palette.outline),
-                    BlocBuilder<PhotoIndexCubit, int>(
-                      builder: (BuildContext context, int index) => Text(
-                        'Foto de ${destination.photos[index].author} en '
-                        'Unsplash',
-                        style: text.bodySmall!.copyWith(
-                          color: palette.inkMuted,
-                        ),
-                      ),
+                    Builder(
+                      builder: (BuildContext context) {
+                        final int index = context
+                            .watch<PhotoIndexCubit>()
+                            .state;
+                        return Text(
+                          'Foto de ${destination.photos[index].author} en '
+                          'Unsplash',
+                          style: text.bodySmall!.copyWith(
+                            color: palette.inkMuted,
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

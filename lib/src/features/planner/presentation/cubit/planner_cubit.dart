@@ -1,7 +1,9 @@
+import 'package:roadway/src/core/state/status.dart';
+
 import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:roadway/src/core/state/value_getter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadway/src/core/entities/measures.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
@@ -42,7 +44,7 @@ class PlannerCubit extends Cubit<PlannerState> {
   bool _loadingVehicle = false;
   int _generation = 0;
 
-  DateTime get now => _clock();
+  DateTime get _now => _clock();
 
   /// Loads the vehicle the first time the planner opens.
   Future<void> start() async {
@@ -118,7 +120,7 @@ class PlannerCubit extends Cubit<PlannerState> {
     DateTime? back = state.returnAt;
     if (kind == TripKind.roundTrip && back == null) {
       // Two days later, mid-afternoon: a weekend away.
-      final DateTime from = state.departure ?? now;
+      final DateTime from = state.departure ?? _now;
       back = DateTime(from.year, from.month, from.day + 2, 16);
     }
     _edit(state.copyWith(kind: kind, returnAt: () => back));
@@ -128,7 +130,7 @@ class PlannerCubit extends Cubit<PlannerState> {
   /// longer come after it moves to a day later.
   void setDeparture(DateTime? departure) {
     DateTime? back = state.returnAt;
-    final DateTime from = departure ?? now;
+    final DateTime from = departure ?? _now;
     if (back != null && !back.isAfter(from)) {
       back = from.add(const Duration(days: 1));
     }
@@ -148,7 +150,7 @@ class PlannerCubit extends Cubit<PlannerState> {
     DateTime? departure,
     DateTime? returnAt,
   }) {
-    final DateTime at = now;
+    final DateTime at = _now;
     final bool past = departure == null || !departure.isAfter(at);
     DateTime? back;
     if (kind == TripKind.roundTrip) {
@@ -172,7 +174,7 @@ class PlannerCubit extends Cubit<PlannerState> {
 
   /// Plans the trip, or shows what is missing.
   Future<void> plan() async {
-    final Map<PlannerField, String> errors = validate(state, now);
+    final Map<PlannerField, String> errors = validate(state, _now);
     if (errors.isNotEmpty) {
       emit(state.copyWith(errors: errors, attempted: true));
       return;
@@ -186,7 +188,7 @@ class PlannerCubit extends Cubit<PlannerState> {
         plan: () => null,
         failure: () => null,
         failureMessage: () => null,
-        saveStatus: SaveStatus.idle,
+        saveStatus: Status.initial,
         saveMessage: () => null,
       ),
     );
@@ -198,7 +200,7 @@ class PlannerCubit extends Cubit<PlannerState> {
           destination: state.destination!,
           vehicle: state.vehicle!,
           // A departure a few minutes ago leaves now.
-          departure: departure != null && departure.isAfter(now)
+          departure: departure != null && departure.isAfter(_now)
               ? departure
               : null,
           returnAt: state.kind == TripKind.roundTrip ? state.returnAt : null,
@@ -231,8 +233,8 @@ class PlannerCubit extends Cubit<PlannerState> {
     if (leg == null || index < 0 || index >= leg.options.length) return;
     emit(
       state.showingReturn
-          ? state.copyWith(returnIndex: index, saveStatus: SaveStatus.idle)
-          : state.copyWith(outboundIndex: index, saveStatus: SaveStatus.idle),
+          ? state.copyWith(returnIndex: index, saveStatus: Status.initial)
+          : state.copyWith(outboundIndex: index, saveStatus: Status.initial),
     );
   }
 
@@ -246,16 +248,12 @@ class PlannerCubit extends Cubit<PlannerState> {
   Future<void> save() async {
     final TripPlan? plan = state.plan;
     final RouteOption? there = state.chosenOutbound;
-    if (plan == null ||
-        there == null ||
-        state.saveStatus == SaveStatus.saving) {
+    if (plan == null || there == null || state.saveStatus == Status.loading) {
       return;
     }
-    if (state.saveStatus == SaveStatus.saved) return;
+    if (state.saveStatus == Status.ready) return;
     final int generation = _generation;
-    emit(
-      state.copyWith(saveStatus: SaveStatus.saving, saveMessage: () => null),
-    );
+    emit(state.copyWith(saveStatus: Status.loading, saveMessage: () => null));
     try {
       await _repository.save(
         TripDraft(
@@ -275,7 +273,7 @@ class PlannerCubit extends Cubit<PlannerState> {
       if (isClosed || generation != _generation) return;
       emit(
         state.copyWith(
-          saveStatus: SaveStatus.saved,
+          saveStatus: Status.ready,
           saveMessage: () => 'Guardamos tu viaje a ${state.destination!.name}.',
         ),
       );
@@ -283,7 +281,7 @@ class PlannerCubit extends Cubit<PlannerState> {
       if (isClosed || generation != _generation) return;
       emit(
         state.copyWith(
-          saveStatus: SaveStatus.failure,
+          saveStatus: Status.failure,
           saveMessage: () => saveFailureMessage(failure),
         ),
       );
@@ -302,7 +300,7 @@ class PlannerCubit extends Cubit<PlannerState> {
         outboundIndex: 0,
         returnIndex: 0,
         showingReturn: false,
-        saveStatus: SaveStatus.idle,
+        saveStatus: Status.initial,
         saveMessage: () => null,
       ),
     );
@@ -310,7 +308,7 @@ class PlannerCubit extends Cubit<PlannerState> {
 
   void _settle(PlannerState next) {
     if (isClosed) return;
-    emit(next.copyWith(errors: validate(next, now)));
+    emit(next.copyWith(errors: validate(next, _now)));
   }
 
   /// What is wrong with the trip in [state] at [now], in Spanish.

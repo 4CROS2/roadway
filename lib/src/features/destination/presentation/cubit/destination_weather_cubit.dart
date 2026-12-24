@@ -1,7 +1,9 @@
+import 'package:roadway/src/core/state/status.dart';
+
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:roadway/src/core/state/value_getter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadway/src/core/geo/map_viewport.dart';
 import 'package:roadway/src/features/weather/domain/entity/weather_report.dart';
@@ -14,8 +16,8 @@ part 'destination_weather_state.dart';
 class DestinationWeatherCubit extends Cubit<DestinationWeatherState> {
   DestinationWeatherCubit({
     required this._repository,
-    required this.position,
-    required this.drive,
+    required this._position,
+    required this._drive,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        super(const DestinationWeatherState());
@@ -23,10 +25,10 @@ class DestinationWeatherCubit extends Cubit<DestinationWeatherState> {
   final WeatherRepository _repository;
   final DateTime Function() _clock;
 
-  final GeoPoint position;
+  final GeoPoint _position;
 
   /// Driving time to the destination, without stops.
-  final Duration drive;
+  final Duration _drive;
 
   Timer? _refresh;
 
@@ -34,16 +36,16 @@ class DestinationWeatherCubit extends Cubit<DestinationWeatherState> {
   Future<void> load() async {
     _refresh?.cancel();
     if (state.report == null) {
-      emit(state.copyWith(status: DestinationWeatherStatus.loading));
+      emit(state.copyWith(status: Status.loading));
     }
     try {
-      final WeatherReport report = await _repository.at(position);
+      final WeatherReport report = await _repository.at(_position);
       if (isClosed) return;
       final DateTime now = _clock();
-      final DateTime arrival = now.add(drive);
+      final DateTime arrival = now.add(_drive);
       emit(
         state.copyWith(
-          status: DestinationWeatherStatus.ready,
+          status: Status.ready,
           report: report,
           arrival: arrival,
           atArrival: () => report.at(arrival),
@@ -59,10 +61,7 @@ class DestinationWeatherCubit extends Cubit<DestinationWeatherState> {
       // A forecast already shown stays; it is at most a few minutes old.
       if (state.report == null) {
         emit(
-          state.copyWith(
-            status: DestinationWeatherStatus.unavailable,
-            failure: () => error.detail,
-          ),
+          state.copyWith(status: Status.failure, failure: () => error.detail),
         );
       }
     }

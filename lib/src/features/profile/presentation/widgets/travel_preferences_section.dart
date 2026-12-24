@@ -40,64 +40,70 @@ class TravelPreferencesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
-    return BlocBuilder<TravelPreferencesCubit, TravelPreferencesState>(
-      bloc: cubit,
-      builder: (BuildContext context, TravelPreferencesState state) {
-        final TravelPreferences preferences = state.preferences;
-        return ProfileCard(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-          child: Column(
-            children: <Widget>[
-              ProfileRow(
-                icon: energy == EnergySource.electric
-                    ? RoadwayIcons.lightning
-                    : RoadwayIcons.gasPump,
-                tone: energy == EnergySource.electric
-                    ? palette.charging
-                    : palette.fuel,
-                title: energy.priceTitle,
-                detail: 'Para estimar el costo de cada viaje',
-                value:
-                    '${Formatters.money(preferences.priceFor(energy))}'
-                    '${energy.priceUnit}',
-                onPressed: () => _editPrice(context, preferences),
-              ),
-              const ProfileDivider(),
-              ProfileRow(
-                icon: RoadwayIcons.wallet,
-                tone: palette.places,
-                title: 'Categoría de peaje',
-                detail: preferences.tollCategory.description,
-                value: preferences.tollCategory.code,
-                onPressed: () => _pickCategory(context, preferences),
-              ),
-              const ProfileDivider(),
-              ProfileRow(
-                icon: RoadwayIcons.route,
-                tone: palette.routes,
-                title: 'Evitar peajes',
-                detail: 'Lo tendremos en cuenta al planear tus rutas',
-                trailing: Switch.adaptive(
-                  value: preferences.avoidTolls,
-                  activeTrackColor: palette.routes,
-                  onChanged: cubit.changeAvoidTolls,
+    return BlocProvider<TravelPreferencesCubit>.value(
+      value: cubit,
+      child: Builder(
+        builder: (BuildContext context) {
+          final TravelPreferencesState state = context
+              .watch<TravelPreferencesCubit>()
+              .state;
+
+          final TravelPreferences preferences = state.preferences;
+          return ProfileCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            child: Column(
+              children: <Widget>[
+                ProfileRow(
+                  icon: energy == EnergySource.electric
+                      ? RoadwayIcons.lightning
+                      : RoadwayIcons.gasPump,
+                  tone: energy == EnergySource.electric
+                      ? palette.charging
+                      : palette.fuel,
+                  title: energy.priceTitle,
+                  detail: 'Para estimar el costo de cada viaje',
+                  value:
+                      '${Formatters.money(preferences.priceFor(energy))}'
+                      '${energy.priceUnit}',
+                  onPressed: () => _editPrice(context, preferences),
                 ),
-              ),
-              if (state.status == TravelPreferencesStatus.failure)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'No pudimos guardar el cambio en este teléfono; se '
-                    'usará solo mientras la app siga abierta.',
-                    style: context.textTheme.bodySmall!.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                const ProfileDivider(),
+                ProfileRow(
+                  icon: RoadwayIcons.wallet,
+                  tone: palette.places,
+                  title: 'Categoría de peaje',
+                  detail: preferences.tollCategory.description,
+                  value: preferences.tollCategory.code,
+                  onPressed: () => _pickCategory(context, preferences),
+                ),
+                const ProfileDivider(),
+                ProfileRow(
+                  icon: RoadwayIcons.route,
+                  tone: palette.routes,
+                  title: 'Evitar peajes',
+                  detail: 'Lo tendremos en cuenta al planear tus rutas',
+                  trailing: Switch.adaptive(
+                    value: preferences.avoidTolls,
+                    activeTrackColor: palette.routes,
+                    onChanged: cubit.changeAvoidTolls,
                   ),
                 ),
-            ],
-          ),
-        );
-      },
+                if (state.status == TravelPreferencesStatus.failure)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'No pudimos guardar el cambio en este teléfono; se '
+                      'usará solo mientras la app siga abierta.',
+                      style: context.textTheme.bodySmall!.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -168,11 +174,13 @@ class _PriceSheetState extends State<_PriceSheet> {
   }
 
   Future<void> _save() async {
-    final bool saved = await widget.cubit.changePrice(
+    await widget.cubit.changePrice(
       widget.energy,
       int.tryParse(_controller.text) ?? 0,
     );
-    if (saved && mounted) Navigator.of(context).pop();
+    final bool refused =
+        widget.cubit.state.status == TravelPreferencesStatus.invalidPrice;
+    if (!refused && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _reset() async {

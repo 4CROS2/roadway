@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/injection_container.dart';
@@ -64,32 +65,34 @@ class _PlannerPageState extends State<PlannerPage> {
         listener: (_, VehicleLocationState location) => _onLocation(location),
         child: ColoredBox(
           color: context.palette.background,
-          child: BlocBuilder<HomeCubit, HomeState>(
-            bloc: sl<HomeCubit>(),
-            builder: (BuildContext context, HomeState home) =>
-                BlocBuilder<PlannerCubit, PlannerState>(
-                  builder: (BuildContext context, PlannerState state) =>
-                      _PlannerView(
-                        state: state,
-                        ideas: switch (home) {
-                          HomeLoaded(:final snapshot) => <PlannerPlace>[
-                            for (final Destination destination
-                                in snapshot.inspiration)
-                              PlannerPlace(
-                                id: 'idea-${destination.id}',
-                                name: destination.name,
-                                area: destination.region,
-                                point: destination.position,
-                              ),
-                          ],
-                          _ => const <PlannerPlace>[],
-                        },
-                        position: switch (_location.state) {
-                          VehicleLocated(:final spot) => spot.position,
-                          _ => null,
-                        },
-                      ),
-                ),
+          child: BlocProvider<HomeCubit>.value(
+            value: sl<HomeCubit>(),
+            child: Builder(
+              builder: (BuildContext context) {
+                final HomeState home = context.watch<HomeCubit>().state;
+                final PlannerState state = context.watch<PlannerCubit>().state;
+                return _PlannerView(
+                  state: state,
+                  ideas: switch (home) {
+                    HomeLoaded(:final snapshot) => <PlannerPlace>[
+                      for (final Destination destination
+                          in snapshot.inspiration)
+                        PlannerPlace(
+                          id: 'idea-${destination.id}',
+                          name: destination.name,
+                          area: destination.region,
+                          point: destination.position,
+                        ),
+                    ],
+                    _ => const <PlannerPlace>[],
+                  },
+                  position: switch (_location.state) {
+                    VehicleLocated(:final spot) => spot.position,
+                    _ => null,
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -134,7 +137,7 @@ class _PlannerView extends StatelessWidget {
 
   Future<void> _pickDeparture(BuildContext context) async {
     final PlannerCubit planner = context.read<PlannerCubit>();
-    final DateTime now = planner.now;
+    final DateTime now = DateTime.now();
     final DateTime? picked = await pickDateTime(
       context,
       title: 'Salida',
@@ -147,7 +150,7 @@ class _PlannerView extends StatelessWidget {
 
   Future<void> _pickReturn(BuildContext context) async {
     final PlannerCubit planner = context.read<PlannerCubit>();
-    final DateTime now = planner.now;
+    final DateTime now = DateTime.now();
     final DateTime from = state.departure ?? now;
     final DateTime? picked = await pickDateTime(
       context,
@@ -165,7 +168,7 @@ class _PlannerView extends StatelessWidget {
     final TextTheme text = context.textTheme;
     final MediaQueryData media = MediaQuery.of(context);
     final PlannerCubit planner = context.read<PlannerCubit>();
-    final DateTime now = planner.now;
+    final DateTime now = DateTime.now();
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(
@@ -341,7 +344,7 @@ class _PlannerView extends StatelessWidget {
                       ? '1 ruta'
                       : '${leg.options.length} rutas para elegir',
                   subtitle:
-                      'Sales ${PlannerFormat.dateTime(leg.departure, now: planner.now)}',
+                      'Sales ${PlannerFormat.dateTime(leg.departure, now: DateTime.now())}',
                 ),
                 if (plan.inbound != null) ...<Widget>[
                   const SizedBox(height: 12),
@@ -768,14 +771,14 @@ class _SaveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
-    final bool saved = state.saveStatus == SaveStatus.saved;
+    final bool saved = state.saveStatus == Status.ready;
     final String? message = state.saveMessage;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         PrimaryButton(
           label: saved ? 'Viaje guardado' : 'Guardar viaje',
-          busy: state.saveStatus == SaveStatus.saving,
+          busy: state.saveStatus == Status.loading,
           onPressed: saved ? null : onSave,
         ),
         if (message != null)

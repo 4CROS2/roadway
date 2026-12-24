@@ -42,9 +42,12 @@ class _RegisterView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final RoadwayPalette palette = context.palette;
-    return BlocBuilder<RegisterCubit, RegisterState>(
-      buildWhen: (RegisterState a, RegisterState b) => a.step != b.step,
-      builder: (BuildContext context, RegisterState state) {
+    return Builder(
+      builder: (BuildContext context) {
+        // Rebuilds only when these change.
+        context.select((RegisterCubit cubit) => cubit.state.step);
+        final RegisterState state = context.read<RegisterCubit>().state;
+
         final bool vehicle = state.step == RegisterStep.vehicle;
         return Scaffold(
           backgroundColor: palette.background,
@@ -342,7 +345,10 @@ class _VehicleStep extends StatelessWidget {
     final VehicleModelAsset? model = VehicleModels.of(draft);
 
     Future<void> finish({required bool save}) async {
-      if (save && !await cubit.saveVehicle()) return;
+      if (save) {
+        await cubit.saveVehicle();
+        if (cubit.state.failure != null) return;
+      }
       if (context.mounted) context.go('/home');
     }
 
@@ -391,7 +397,7 @@ class _VehicleStep extends StatelessWidget {
                   final int? year = await showSearchPicker<int>(
                     context,
                     title: 'Año del modelo',
-                    items: cubit.years,
+                    items: state.years,
                     labelOf: (int y) => '$y',
                     selected: state.year,
                     searchable: false,

@@ -5,6 +5,7 @@ import 'package:roadway/src/features/auth/domain/entity/auth_user.dart';
 import 'package:roadway/src/features/auth/domain/usecase/auth_usecase.dart';
 import 'package:roadway/src/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/catalog_vehicle.dart';
+import 'package:roadway/src/features/vehicle/domain/entity/model_years.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
 import 'package:roadway/src/features/vehicle/domain/repository/vehicle_catalog_repository.dart';
 
@@ -18,7 +19,12 @@ class RegisterCubit extends Cubit<RegisterState> {
     required this._catalog,
     required this._session,
     int? currentYear,
-  }) : super(RegisterState(year: currentYear ?? DateTime.now().year));
+  }) : super(
+         RegisterState(
+           year: currentYear ?? DateTime.now().year,
+           currentYear: currentYear ?? DateTime.now().year,
+         ),
+       );
 
   final AuthUsecase _usecase;
   final VehicleCatalogRepository _catalog;
@@ -54,11 +60,6 @@ class RegisterCubit extends Cubit<RegisterState> {
         EnergySource.hybrid: 43,
         EnergySource.electric: 60,
       };
-
-  /// Model years offered, newest first.
-  List<int> get years => <int>[
-    for (int y = DateTime.now().year + 1; y >= 1990; y--) y,
-  ];
 
   void nameChanged(String value) =>
       emit(state.copyWith(name: value, failure: () => null));
@@ -198,18 +199,16 @@ class RegisterCubit extends Cubit<RegisterState> {
   void energyChosen(EnergySource energy) =>
       emit(state.copyWith(energy: energy));
 
-  /// Saves the vehicle. Returns whether it was saved.
-  Future<bool> saveVehicle() async {
-    if (!state.vehicleComplete || state.busy) return false;
+  /// Saves the vehicle; [RegisterState.failure] says when it was not.
+  Future<void> saveVehicle() async {
+    if (!state.vehicleComplete || state.busy) return;
     emit(state.copyWith(busy: true, failure: () => null));
     try {
       await _usecase.saveVehicle(state.draft);
       _session.vehicleSaved();
       emit(state.copyWith(busy: false));
-      return true;
     } on AuthException catch (error) {
       emit(state.copyWith(busy: false, failure: () => error.failure));
-      return false;
     }
   }
 }

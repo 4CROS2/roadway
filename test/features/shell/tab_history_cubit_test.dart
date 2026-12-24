@@ -22,9 +22,11 @@ void main() {
     final TabHistoryCubit history = TabHistoryCubit()
       ..select(search)
       ..select(profile);
-    expect(history.back(), isTrue);
+    history.back();
     expect(history.state.current, TabHistoryCubit.home);
-    expect(history.back(), isFalse);
+    expect(history.state.canGoBack, isFalse);
+    history.back();
+    expect(history.state.stack, <int>[TabHistoryCubit.home]);
   });
 
   test('going home clears the history', () {

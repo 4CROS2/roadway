@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roadway/injection_container.dart';
@@ -101,8 +102,12 @@ class _PlaceSearch extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: BlocBuilder<PlaceSearchCubit, PlaceSearchState>(
-            builder: (BuildContext context, PlaceSearchState state) {
+          child: Builder(
+            builder: (BuildContext context) {
+              final PlaceSearchState state = context
+                  .watch<PlaceSearchCubit>()
+                  .state;
+
               final bool typed =
                   state.query.length >= PlaceSearchCubit.minLength;
               final List<Widget> rows = <Widget>[
@@ -143,7 +148,7 @@ class _PlaceSearch extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   AnimatedOpacity(
-                    opacity: state.status == PlaceSearchStatus.loading ? 1 : 0,
+                    opacity: state.status == Status.loading ? 1 : 0,
                     duration: const Duration(milliseconds: 150),
                     child: LinearProgressIndicator(
                       minHeight: 2,
@@ -151,7 +156,7 @@ class _PlaceSearch extends StatelessWidget {
                       backgroundColor: Colors.transparent,
                     ),
                   ),
-                  if (state.status == PlaceSearchStatus.failure)
+                  if (state.status == Status.failure)
                     _SearchNote(
                       message: state.offline
                           ? 'Sin conexión. Revisa tu internet.'

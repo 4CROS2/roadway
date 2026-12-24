@@ -1,16 +1,14 @@
 part of 'profile_cubit.dart';
 
-enum ProfileStatus { initial, loading, loaded, failure }
-
 final class ProfileState extends Equatable {
   const ProfileState({
-    this.status = ProfileStatus.initial,
+    this.status = Status.initial,
     this.vehicle,
     this.version,
     this.failure,
   });
 
-  final ProfileStatus status;
+  final Status status;
 
   /// The account's saved vehicle; null before loading or without one.
   final Vehicle? vehicle;
@@ -21,11 +19,10 @@ final class ProfileState extends Equatable {
   /// Why the vehicle could not be loaded.
   final AuthFailure? failure;
 
-  bool get loading =>
-      status == ProfileStatus.initial || status == ProfileStatus.loading;
+  bool get loading => status == Status.initial || status == Status.loading;
 
   ProfileState copyWith({
-    ProfileStatus? status,
+    Status? status,
     ValueGetter<Vehicle?>? vehicle,
     ValueGetter<String?>? version,
     ValueGetter<AuthFailure?>? failure,

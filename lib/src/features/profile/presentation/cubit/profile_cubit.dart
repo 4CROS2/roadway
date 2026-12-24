@@ -1,7 +1,9 @@
+import 'package:roadway/src/core/state/status.dart';
+
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:roadway/src/core/state/value_getter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:roadway/src/features/auth/domain/entity/auth_user.dart';
 import 'package:roadway/src/features/auth/presentation/cubit/session_cubit.dart';
@@ -36,7 +38,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   /// Loads the vehicle and, once, the app's version.
   Future<void> load() async {
-    emit(state.copyWith(status: ProfileStatus.loading));
+    emit(state.copyWith(status: Status.loading));
     if (state.version == null) unawaited(_loadVersion());
     final String? userId = _userId;
     try {
@@ -45,7 +47,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       if (userId != _userId || isClosed) return;
       emit(
         state.copyWith(
-          status: ProfileStatus.loaded,
+          status: Status.ready,
           vehicle: () => vehicle,
           failure: () => null,
         ),
@@ -53,10 +55,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     } on AuthException catch (error) {
       if (userId != _userId || isClosed) return;
       emit(
-        state.copyWith(
-          status: ProfileStatus.failure,
-          failure: () => error.failure,
-        ),
+        state.copyWith(status: Status.failure, failure: () => error.failure),
       );
     }
   }
@@ -73,7 +72,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   /// Shows a vehicle just saved elsewhere, without asking the server.
   void vehicleSaved(Vehicle vehicle) => emit(
     state.copyWith(
-      status: ProfileStatus.loaded,
+      status: Status.ready,
       vehicle: () => vehicle,
       failure: () => null,
     ),

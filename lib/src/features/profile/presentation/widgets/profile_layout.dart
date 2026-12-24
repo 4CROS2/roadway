@@ -265,9 +265,13 @@ class ProfileSubpage extends StatelessWidget {
     required this.children,
     this.subtitle,
     this.bottomBar,
+    this.actions = const <Widget>[],
   });
 
   final String title;
+
+  /// Buttons at the top, across from the back button.
+  final List<Widget> actions;
   final String? subtitle;
   final List<Widget> children;
 
@@ -294,9 +298,12 @@ class ProfileSubpage extends StatelessWidget {
                   bottomBar == null ? bottomInset + 24 : 24,
                 ),
                 children: <Widget>[
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _BackButton(onPressed: () => context.pop()),
+                  Row(
+                    children: <Widget>[
+                      _BackButton(onPressed: () => context.pop()),
+                      const Spacer(),
+                      ...actions,
+                    ],
                   ),
                   const SizedBox(height: 16),
                   Semantics(

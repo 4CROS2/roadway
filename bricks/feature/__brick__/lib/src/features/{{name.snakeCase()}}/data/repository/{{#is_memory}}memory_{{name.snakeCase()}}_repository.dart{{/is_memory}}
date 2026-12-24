@@ -1,0 +1,13 @@
+import 'package:roadway/src/features/{{name.snakeCase()}}/domain/entity/{{entity.snakeCase()}}.dart';
+import 'package:roadway/src/features/{{name.snakeCase()}}/domain/repository/{{name.snakeCase()}}_repository.dart';
+
+/// {{name.pascalCase()}} kept in memory: sample data until a real source exists.
+final class Memory{{name.pascalCase()}}Repository implements {{name.pascalCase()}}Repository {
+  Memory{{name.pascalCase()}}Repository({List<{{entity.pascalCase()}}> items = const <{{entity.pascalCase()}}>[]})
+    : _items = List<{{entity.pascalCase()}}>.of(items);
+
+  final List<{{entity.pascalCase()}}> _items;
+
+  @override
+  Future<List<{{entity.pascalCase()}}>> list() async => List<{{entity.pascalCase()}}>.unmodifiable(_items);
+}

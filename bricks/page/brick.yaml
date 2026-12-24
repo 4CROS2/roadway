@@ -1,0 +1,30 @@
+name: page
+description: >-
+  A page in an existing Roadway feature, in the app's style: theme palette
+  and text, large title, safe areas. Optionally provides a cubit from get_it.
+version: 0.1.0+1
+environment:
+  mason: ^0.1.0
+vars:
+  feature:
+    type: string
+    description: Existing feature folder under lib/src/features.
+    default: trips
+    prompt: ¿En qué feature? (carpeta en lib/src/features)
+  name:
+    type: string
+    description: Page name, in English, without "page".
+    default: trip detail
+    prompt: Nombre de la página (en inglés, sin "page")
+  title:
+    type: string
+    description: Title shown to the traveller, in Spanish.
+    default: Detalle del viaje
+    prompt: Título (en español)
+  cubit:
+    type: string
+    description: >-
+      Name of an existing cubit of the feature to provide from get_it, in
+      English without "cubit" (empty for none).
+    default: ""
+    prompt: Cubit a proveer desde sl (vacío si ninguno)

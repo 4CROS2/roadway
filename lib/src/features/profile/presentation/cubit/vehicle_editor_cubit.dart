@@ -1,8 +1,10 @@
+import 'package:roadway/src/core/state/status.dart';
+
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show ValueGetter;
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:roadway/src/core/state/value_getter.dart';
+import 'package:replay_bloc/replay_bloc.dart';
 import 'package:roadway/src/core/entities/measures.dart';
 import 'package:roadway/src/features/auth/domain/entity/auth_user.dart';
 import 'package:roadway/src/features/auth/presentation/cubit/session_cubit.dart';
@@ -10,6 +12,7 @@ import 'package:roadway/src/features/profile/domain/usecase/profile_usecase.dart
 import 'package:roadway/src/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:roadway/src/features/register/presentation/cubit/register_cubit.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/catalog_vehicle.dart';
+import 'package:roadway/src/features/vehicle/domain/entity/model_years.dart';
 import 'package:roadway/src/features/vehicle/domain/entity/vehicle.dart';
 import 'package:roadway/src/features/vehicle/domain/repository/vehicle_catalog_repository.dart';
 
@@ -18,7 +21,10 @@ part 'vehicle_editor_state.dart';
 /// Adds or changes the traveller's vehicle from the profile: the same
 /// catalog, colors and typical figures as sign-up, plus fine-tuning of the
 /// tank and consumption.
-class VehicleEditorCubit extends Cubit<VehicleEditorState> {
+///
+/// The traveller's choices can be undone and redone ([undo], [redo]); the
+/// catalog loading around them is not part of that history.
+class VehicleEditorCubit extends ReplayCubit<VehicleEditorState> {
   VehicleEditorCubit({
     required this._usecase,
     required this._catalog,
@@ -26,14 +32,29 @@ class VehicleEditorCubit extends Cubit<VehicleEditorState> {
     required this._profile,
     Vehicle? original,
     int? currentYear,
-  }) : _currentYear = currentYear ?? DateTime.now().year,
-       super(VehicleEditorState.from(original, currentYear: currentYear));
+  }) : super(
+         VehicleEditorState.from(original, currentYear: currentYear),
+         limit: 50,
+       );
 
   final ProfileUsecase _usecase;
   final VehicleCatalogRepository _catalog;
   final SessionCubit _session;
   final ProfileCubit _profile;
-  final int _currentYear;
+
+  /// Undo and redo only land on settled states: editing, with the catalog
+  /// lists and the chosen model's specs already in. The loading steps in
+  /// between are skipped over.
+  @override
+  bool shouldReplay(VehicleEditorState state) =>
+      state.status == Status.initial &&
+      !state.loadingCatalog &&
+      !state.specsPending &&
+      (state.catalogDown ||
+          (state.makes != null &&
+              (state.make == null ||
+                  state.make!.isEmpty ||
+                  state.models != null)));
 
   /// Tank litres (battery kWh) offered, and their step.
   static const double minimumCapacity = 10;
@@ -44,18 +65,6 @@ class VehicleEditorCubit extends Cubit<VehicleEditorState> {
   static const double minimumEfficiency = 2;
   static const double maximumEfficiency = 40;
   static const double efficiencyStep = 0.5;
-
-  /// Model years offered, newest first.
-  List<int> get years => <int>[
-    for (int y = _currentYear + 1; y >= 1990; y--) y,
-  ];
-
-  /// Body colors to pick from, with the vehicle's own first if it is not
-  /// one of them.
-  List<PaintOption> get paints => <PaintOption>[
-    if (!RegisterCubit.paints.contains(state.paint)) state.paint,
-    ...RegisterCubit.paints,
-  ];
 
   /// Loads the makes, and the models of the vehicle being edited.
   Future<void> start() async {
@@ -87,6 +96,7 @@ class VehicleEditorCubit extends Cubit<VehicleEditorState> {
         model: () => null,
         models: () => null,
         specs: () => null,
+        specsPending: false,
         capacity: () => null,
         efficiency: () => null,
       ),
@@ -102,6 +112,7 @@ class VehicleEditorCubit extends Cubit<VehicleEditorState> {
         model: () => null,
         models: () => null,
         specs: () => null,
+        specsPending: false,
         capacity: () => null,
         efficiency: () => null,
       ),
@@ -124,31 +135,40 @@ class VehicleEditorCubit extends Cubit<VehicleEditorState> {
   }
 
   Future<void> modelChosen(String model) async {
+    final String? make = state.make;
+    final bool lookUp = make != null && !state.catalogDown;
     emit(
       state.copyWith(
         model: () => model,
         specs: () => null,
         capacity: () => null,
         efficiency: () => null,
+        specsPending: lookUp,
       ),
     );
-    final String? make = state.make;
-    if (make == null || state.catalogDown) return;
+    if (lookUp) await _loadSpecs(make, model);
+  }
+
+  Future<void> _loadSpecs(String make, String model) async {
     try {
       final CatalogSpecs? specs = await _catalog.specs(
         make: make,
         model: model,
         year: state.year,
       );
-      if (state.model != model) return;
+      if (state.make != make || state.model != model) return;
       emit(
         state.copyWith(
           specs: () => specs,
           energy: specs?.energy ?? state.energy,
+          specsPending: false,
         ),
       );
     } on CatalogUnavailable {
       // Typical figures stand in until the catalog answers.
+      if (state.make == make && state.model == model) {
+        emit(state.copyWith(specsPending: false));
+      }
     }
   }
 
@@ -189,29 +209,22 @@ class VehicleEditorCubit extends Cubit<VehicleEditorState> {
     emit(state.copyWith(efficiency: () => next));
   }
 
-  /// Saves the vehicle to the account. Returns whether it was saved.
-  Future<bool> save() async {
-    if (!state.complete || state.status == VehicleEditorStatus.saving) {
-      return false;
+  /// Saves the vehicle to the account. The status says how it went.
+  Future<void> save() async {
+    if (!state.complete || state.status == Status.loading) {
+      return;
     }
-    emit(
-      state.copyWith(status: VehicleEditorStatus.saving, failure: () => null),
-    );
+    emit(state.copyWith(status: Status.loading, failure: () => null));
     final Vehicle vehicle = state.draft;
     try {
       await _usecase.saveVehicle(vehicle);
       _session.vehicleSaved();
       _profile.vehicleSaved(vehicle);
-      emit(state.copyWith(status: VehicleEditorStatus.saved));
-      return true;
+      emit(state.copyWith(status: Status.ready));
     } on AuthException catch (error) {
       emit(
-        state.copyWith(
-          status: VehicleEditorStatus.failure,
-          failure: () => error.failure,
-        ),
+        state.copyWith(status: Status.failure, failure: () => error.failure),
       );
-      return false;
     }
   }
 }

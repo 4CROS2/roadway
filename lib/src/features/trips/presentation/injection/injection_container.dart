@@ -1,3 +1,4 @@
+import 'package:roadway/src/core/state/status.dart';
 import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/environment/environment.dart';
 import 'package:roadway/src/features/auth/domain/repository/auth_repository.dart';
@@ -21,7 +22,7 @@ void initializeTripsDependencies() {
         saved: sl<PlannerCubit>().stream
             .map((PlannerState state) => state.saveStatus)
             .distinct()
-            .where((SaveStatus status) => status == SaveStatus.saved),
+            .where((Status status) => status == Status.ready),
       ),
     );
 }

@@ -11,15 +11,21 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ProfileCubit, ProfileState>(
-      bloc: sl<ProfileCubit>(),
-      buildWhen: (ProfileState a, ProfileState b) => a.version != b.version,
-      builder: (BuildContext context, ProfileState state) => ProfileSubpage(
-        title: 'Acerca de',
-        children: <Widget>[
-          const SizedBox(height: 16),
-          AboutSection(version: state.version),
-        ],
+    return BlocProvider<ProfileCubit>.value(
+      value: sl<ProfileCubit>(),
+      child: Builder(
+        builder: (BuildContext context) {
+          // Rebuilds only when these change.
+          context.select((ProfileCubit cubit) => cubit.state.version);
+          final ProfileState state = context.read<ProfileCubit>().state;
+          return ProfileSubpage(
+            title: 'Acerca de',
+            children: <Widget>[
+              const SizedBox(height: 16),
+              AboutSection(version: state.version),
+            ],
+          );
+        },
       ),
     );
   }

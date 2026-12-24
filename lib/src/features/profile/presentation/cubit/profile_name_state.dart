@@ -1,17 +1,15 @@
 part of 'profile_name_cubit.dart';
 
-enum ProfileNameStatus { editing, saving, saved, failure }
-
 final class ProfileNameState extends Equatable {
   const ProfileNameState({
-    this.status = ProfileNameStatus.editing,
+    this.status = Status.initial,
     required this.name,
     required this.initialName,
     this.showErrors = false,
     this.failure,
   });
 
-  final ProfileNameStatus status;
+  final Status status;
   final String name;
 
   /// The name before editing.
@@ -29,7 +27,7 @@ final class ProfileNameState extends Equatable {
   String? get nameError => showErrors && !valid ? 'Escribe tu nombre' : null;
 
   ProfileNameState copyWith({
-    ProfileNameStatus? status,
+    Status? status,
     String? name,
     bool? showErrors,
     ValueGetter<AuthFailure?>? failure,

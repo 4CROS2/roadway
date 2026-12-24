@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:roadway/injection_container.dart';
 import 'package:roadway/src/core/router/router.dart';
 import 'package:roadway/src/features/app/presentation/cubit/app_cubit.dart';
+import 'package:roadway/src/features/splash/presentation/widgets/launch_intro.dart';
 
 class AppPage extends StatefulWidget {
   const AppPage({super.key});
@@ -26,8 +27,10 @@ class _AppPageState extends State<AppPage> {
   Widget build(BuildContext context) {
     return BlocProvider<AppCubit>(
       create: (context) => sl<AppCubit>(),
-      child: BlocBuilder<AppCubit, AppState>(
-        builder: (BuildContext context, AppState state) {
+      child: Builder(
+        builder: (BuildContext context) {
+          final AppState state = context.watch<AppCubit>().state;
+
           return MaterialApp.router(
             title: 'Roadway',
             theme: state.lightTheme,
@@ -51,7 +54,8 @@ class _AppPageState extends State<AppPage> {
                           systemNavigationBarColor: Colors.transparent,
                           systemNavigationBarContrastEnforced: false,
                         ),
-                child: child!,
+                // The launch animation plays over the first screen.
+                child: LaunchIntro(child: child!),
               );
             },
           );

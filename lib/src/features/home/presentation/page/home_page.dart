@@ -23,8 +23,10 @@ class HomePage extends StatelessWidget {
     // keeps its state; provide it without taking ownership.
     return BlocProvider<HomeCubit>.value(
       value: sl<HomeCubit>(),
-      child: BlocBuilder<HomeCubit, HomeState>(
-        builder: (BuildContext context, HomeState state) {
+      child: Builder(
+        builder: (BuildContext context) {
+          final HomeState state = context.watch<HomeCubit>().state;
+
           return ColoredBox(
             color: context.palette.background,
             child: switch (state) {
@@ -137,41 +139,50 @@ class _HomeViewState extends State<HomeView>
             if (progress != null) ...<Widget>[
               enter(const SectionTitle('Tu viaje en curso')),
               enter(
-                BlocBuilder<VehicleLocationCubit, VehicleLocationState>(
-                  bloc: sl<VehicleLocationCubit>(),
-                  builder:
-                      (BuildContext context, VehicleLocationState location) =>
-                          ActiveTripCard(
-                            progress: progress,
-                            vehicle: snapshot.vehicle,
-                            spot: switch (location) {
-                              VehicleLocated(:final spot) => spot,
-                              _ => null,
-                            },
-                            reveal: _route,
-                            flyIn: false,
-                            onPressed: _openSearch,
-                          ),
+                BlocProvider<VehicleLocationCubit>.value(
+                  value: sl<VehicleLocationCubit>(),
+                  child: Builder(
+                    builder: (BuildContext context) {
+                      final VehicleLocationState location = context
+                          .watch<VehicleLocationCubit>()
+                          .state;
+                      return ActiveTripCard(
+                        progress: progress,
+                        vehicle: snapshot.vehicle,
+                        spot: switch (location) {
+                          VehicleLocated(:final spot) => spot,
+                          _ => null,
+                        },
+                        reveal: _route,
+                        flyIn: false,
+                        onPressed: _openSearch,
+                      );
+                    },
+                  ),
                 ),
               ),
             ] else if (ParkedVehicleCard.available) ...<Widget>[
               enter(SectionTitle('Tu ${snapshot.vehicle.model}')),
               enter(
-                BlocBuilder<VehicleLocationCubit, VehicleLocationState>(
-                  bloc: sl<VehicleLocationCubit>(),
-                  builder:
-                      (BuildContext context, VehicleLocationState location) =>
-                          switch (location) {
-                            VehicleLocated(:final spot) => ParkedVehicleCard(
-                              vehicle: snapshot.vehicle,
-                              spot: spot,
-                            ),
-                            VehicleLocationPending() => ParkedVehicleCard(
-                              vehicle: snapshot.vehicle,
-                            ),
-                            VehicleLocationUnavailable() =>
-                              const SizedBox.shrink(),
-                          },
+                BlocProvider<VehicleLocationCubit>.value(
+                  value: sl<VehicleLocationCubit>(),
+                  child: Builder(
+                    builder: (BuildContext context) {
+                      final VehicleLocationState location = context
+                          .watch<VehicleLocationCubit>()
+                          .state;
+                      return switch (location) {
+                        VehicleLocated(:final spot) => ParkedVehicleCard(
+                          vehicle: snapshot.vehicle,
+                          spot: spot,
+                        ),
+                        VehicleLocationPending() => ParkedVehicleCard(
+                          vehicle: snapshot.vehicle,
+                        ),
+                        VehicleLocationUnavailable() => const SizedBox.shrink(),
+                      };
+                    },
+                  ),
                 ),
               ),
             ],

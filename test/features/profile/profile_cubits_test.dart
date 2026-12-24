@@ -1,3 +1,5 @@
+import 'package:roadway/src/core/state/status.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:roadway/src/core/entities/measures.dart';
 import 'package:roadway/src/features/auth/domain/entity/auth_user.dart';
@@ -57,7 +59,7 @@ void main() {
       );
       await _settle();
 
-      expect(cubit.state.status, ProfileStatus.loaded);
+      expect(cubit.state.status, Status.ready);
       expect(cubit.state.vehicle, qashqai);
       expect(cubit.state.version, '1.0.0 (1)');
       await cubit.close();
@@ -70,7 +72,7 @@ void main() {
       );
       await _settle();
 
-      expect(cubit.state.status, ProfileStatus.initial);
+      expect(cubit.state.status, Status.initial);
       expect(auth.vehicleCalls, 0);
 
       session.signedIn(ana);
@@ -89,13 +91,13 @@ void main() {
       );
       await _settle();
 
-      expect(cubit.state.status, ProfileStatus.failure);
+      expect(cubit.state.status, Status.failure);
       expect(cubit.state.failure, AuthFailure.network);
 
       auth.fail = null;
       await cubit.load();
 
-      expect(cubit.state.status, ProfileStatus.loaded);
+      expect(cubit.state.status, Status.ready);
       expect(cubit.state.failure, isNull);
       await cubit.close();
     });
@@ -112,7 +114,7 @@ void main() {
       await _settle();
 
       expect(cubit.state.vehicle, isNull);
-      expect(cubit.state.status, ProfileStatus.initial);
+      expect(cubit.state.status, Status.initial);
       expect(cubit.state.version, '1.0.0 (1)');
       await cubit.close();
     });
@@ -128,12 +130,11 @@ void main() {
       );
 
       cubit.nameChanged('  Ana   María ');
-      final bool saved = await cubit.save();
+      await cubit.save();
 
-      expect(saved, isTrue);
       expect(account.renamedTo, 'Ana María');
       expect((session.state as SignedIn).user.name, 'Ana María');
-      expect(cubit.state.status, ProfileNameStatus.saved);
+      expect(cubit.state.status, Status.ready);
       await cubit.close();
     });
 
@@ -145,9 +146,9 @@ void main() {
       );
 
       cubit.nameChanged('   ');
-      final bool saved = await cubit.save();
+      await cubit.save();
 
-      expect(saved, isFalse);
+      expect(cubit.state.status, isNot(Status.ready));
       expect(cubit.state.nameError, isNotNull);
       expect(account.renamedTo, isNull);
       await cubit.close();
@@ -160,7 +161,8 @@ void main() {
         initialName: ana.name,
       );
 
-      expect(await cubit.save(), isTrue);
+      await cubit.save();
+      expect(cubit.state.status, Status.ready);
       expect(account.renamedTo, isNull);
       await cubit.close();
     });
@@ -174,10 +176,9 @@ void main() {
       );
 
       cubit.nameChanged('Ana María');
-      final bool saved = await cubit.save();
+      await cubit.save();
 
-      expect(saved, isFalse);
-      expect(cubit.state.status, ProfileNameStatus.failure);
+      expect(cubit.state.status, Status.failure);
       expect(cubit.state.failure, AuthFailure.network);
       await cubit.close();
     });
@@ -204,6 +205,75 @@ void main() {
       profile: profile,
       original: original,
       currentYear: 2026,
+    );
+
+    blocTest<VehicleEditorCubit, VehicleEditorState>(
+      'loading the catalog leaves nothing to undo',
+      build: editor,
+      act: (VehicleEditorCubit cubit) => cubit.start(),
+      verify: (VehicleEditorCubit cubit) => expect(cubit.canUndo, isFalse),
+    );
+
+    blocTest<VehicleEditorCubit, VehicleEditorState>(
+      'undoes and redoes the traveller\'s choices, one at a time',
+      build: editor,
+      act: (VehicleEditorCubit cubit) async {
+        await cubit.start();
+        cubit
+          ..paintChosen(RegisterCubit.paints[1])
+          ..adjustCapacity(2)
+          ..undo();
+        expect(cubit.state.paint, RegisterCubit.paints[1]);
+        expect(cubit.state.draft.capacity, qashqai.capacity);
+        expect(cubit.canRedo, isTrue);
+        cubit.redo();
+        expect(cubit.state.draft.capacity, qashqai.capacity + 2);
+        cubit
+          ..undo()
+          ..undo();
+      },
+      verify: (VehicleEditorCubit cubit) {
+        expect(cubit.state.draft, qashqai);
+        expect(cubit.canUndo, isFalse);
+        expect(cubit.canRedo, isTrue);
+      },
+    );
+
+    blocTest<VehicleEditorCubit, VehicleEditorState>(
+      'undoing a make brings back its models and the chosen model',
+      build: editor,
+      act: (VehicleEditorCubit cubit) async {
+        await cubit.start();
+        cubit.makeChosen('Renault');
+        await _settle();
+        expect(cubit.state.models, <String>['Duster', 'Stepway']);
+        cubit.undo();
+        await _settle();
+      },
+      verify: (VehicleEditorCubit cubit) {
+        expect(cubit.state.make, 'Nissan');
+        expect(cubit.state.model, qashqai.model);
+        expect(cubit.state.models, <String>['Qashqai', 'Kicks']);
+        expect(cubit.state.loadingCatalog, isFalse);
+      },
+    );
+
+    blocTest<VehicleEditorCubit, VehicleEditorState>(
+      'redoing a make reloads the models it needs',
+      build: editor,
+      act: (VehicleEditorCubit cubit) async {
+        await cubit.start();
+        cubit.makeChosen('Renault');
+        await _settle();
+        cubit
+          ..undo()
+          ..redo();
+        await _settle();
+      },
+      verify: (VehicleEditorCubit cubit) {
+        expect(cubit.state.make, 'Renault');
+        expect(cubit.state.models, <String>['Duster', 'Stepway']);
+      },
     );
 
     test('starts from the saved vehicle and keeps its figures', () async {
@@ -285,8 +355,8 @@ void main() {
         ),
       );
 
-      expect(cubit.paints.first.argb, 0xFF123456);
-      expect(cubit.paints.length, RegisterCubit.paints.length + 1);
+      expect(cubit.state.paints.first.argb, 0xFF123456);
+      expect(cubit.state.paints.length, RegisterCubit.paints.length + 1);
       cubit.close();
     });
 
@@ -297,9 +367,9 @@ void main() {
       await _settle();
       await cubit.modelChosen('Stepway');
 
-      final bool saved = await cubit.save();
+      await cubit.save();
 
-      expect(saved, isTrue);
+      expect(cubit.state.status, Status.ready);
       expect(auth.saved?.name, 'Renault Stepway');
       expect(profile.state.vehicle?.name, 'Renault Stepway');
       expect((session.state as SignedIn).user.hasVehicle, isTrue);
@@ -326,10 +396,9 @@ void main() {
       final VehicleEditorCubit cubit = editor();
       auth.fail = AuthFailure.unavailable;
 
-      final bool saved = await cubit.save();
+      await cubit.save();
 
-      expect(saved, isFalse);
-      expect(cubit.state.status, VehicleEditorStatus.failure);
+      expect(cubit.state.status, Status.failure);
       expect(cubit.state.failure, AuthFailure.unavailable);
       await cubit.close();
     });

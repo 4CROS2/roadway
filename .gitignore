@@ -48,3 +48,6 @@ app.*.map.json
 .fvm/
 # Local secrets (Mapbox token, etc.)
 config/env/secrets.json
+
+# Mason (bricks/README.md): local brick cache
+.mason/

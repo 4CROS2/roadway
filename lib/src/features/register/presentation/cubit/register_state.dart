@@ -25,6 +25,7 @@ final class RegisterState extends Equatable {
     this.ready = false,
     this.failure,
     required this.year,
+    required this.currentYear,
     this.make,
     this.model,
     this.paint = RegisterCubit.defaultPaint,
@@ -53,6 +54,12 @@ final class RegisterState extends Equatable {
   final AuthFailure? failure;
 
   final int year;
+
+  /// The year it is now, for the model years offered.
+  final int currentYear;
+
+  /// Model years offered, newest first.
+  List<int> get years => modelYears(currentYear);
   final String? make;
   final String? model;
   final PaintOption paint;
@@ -136,6 +143,7 @@ final class RegisterState extends Equatable {
     ready: ready ?? this.ready,
     failure: failure == null ? this.failure : failure(),
     year: year ?? this.year,
+    currentYear: currentYear,
     make: make == null ? this.make : make(),
     model: model == null ? this.model : model(),
     paint: paint ?? this.paint,
@@ -160,6 +168,7 @@ final class RegisterState extends Equatable {
     ready,
     failure,
     year,
+    currentYear,
     make,
     model,
     paint,
